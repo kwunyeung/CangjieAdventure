@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="zh-HK">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#102339">
+<title>倉頡大冒險｜香港篇</title>
+<link rel="stylesheet" href="./style.css">
+<link rel="preload" href="./night.jpg" as="image">
+<link rel="stylesheet" href="./title.css">
+<link rel="preload" href="./title-characters.webp" as="image">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%23ffcc56'/%3E%3Cpath d='M9 6H23V26H9ZM9 16H23' stroke='%23132337' stroke-width='3' fill='none'/%3E%3C/svg%3E">
+</head>
+<body>
+<main id="titleScreen" aria-labelledby="gameTitle">
+  <div class="titleSky" aria-hidden="true"></div>
+  <div class="titleRival hero" aria-hidden="true"></div>
+  <div class="titleRival imp" aria-hidden="true"></div>
+  <h1 id="gameTitle"><img src="./title-logo.webp" width="2172" height="724" alt="倉頡大冒險 香港篇" fetchpriority="high"></h1>
+  <div id="titleChoices" role="group" aria-label="主選單"></div>
+  <div class="titleKeys" aria-hidden="true"><kbd>↑</kbd><kbd>↓</kbd> 選擇 <kbd>Enter</kbd> 確定</div>
+  <div class="tools">
+    <button id="titleAudio" aria-label="開啟音效"></button>
+    <button id="titleHelp" aria-label="玩法說明" title="玩法說明"></button>
+  </div>
+</main>
+<main id="app" hidden>
+<header>
+  <button class="logo" id="toTitle" aria-label="返主選單" title="返主選單"><svg viewBox="0 0 48 44" aria-hidden="true"><path d="M2 16h17M6 23h12M0 30h14" fill="none" stroke="#62ead6" stroke-width="3.5"/><g transform="skewX(-10)"><rect x="16" y="6" width="32" height="34" rx="7" fill="#d07823"/><rect x="16" y="3" width="32" height="32" rx="7" fill="#ffd56a" stroke="#fff4b6" stroke-width="2"/><path d="M25 10H39V28H25ZM25 19H39" stroke="#193249" stroke-width="3.5" fill="none"/></g></svg>倉頡<span>大冒險</span><small>香港篇</small></button>
+  <nav aria-label="遊戲模式">
+    <button data-nav="learn">練功館</button>
+    <button data-nav="story">香港闖關</button>
+    <button data-nav="read">詩文練習</button>
+    <button data-nav="duel">天下太平</button>
+  </nav>
+  <div class="tools">
+    <button id="audio" aria-label="開啟音效"></button>
+    <button id="help" aria-label="玩法說明" title="玩法說明"></button>
+    <button id="pause" aria-label="暫停" title="暫停"></button>
+  </div>
+</header>
+<section id="world" aria-label="遊戲場景">
+  <div id="backdrop"></div>
+  <canvas id="field" aria-hidden="true"></canvas>
+  <canvas id="light" aria-hidden="true"></canvas>
+  <div id="hud">
+    <button id="selectMode"></button>
+    <div id="score"></div>
+  </div>
+  <section id="teacher" aria-label="小晴講解" aria-live="polite"></section>
+  <aside id="notepad"></aside>
+  <section id="lesson"></section>
+  <section id="challenge"></section>
+  <div id="stations"></div><div id="labels"></div>
+  <div id="burst" aria-hidden="true"></div>
+</section>
+<section id="console" aria-label="倉頡鍵盤">
+  <div id="guide">
+    <button id="reference" title="倉頡字根表"></button>
+    <div id="tip" role="status"></div>
+    <button id="hint">字根提示</button>
+  </div>
+  <div id="keyboard"></div>
+</section>
+</main>
+<dialog id="modal" aria-labelledby="heading"><div id="page"></div></dialog>
+<script type="module" src="./game.js"></script>
+</body>
+</html>
