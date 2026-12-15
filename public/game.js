@@ -1,0 +1,387 @@
+import {titleMenu} from './title.js'
+import {newSection} from './mentor.js'
+import {hallState,hallControls,walk,moveKey,drillWords} from './hall.js'
+import {travel} from './scroll.js'
+import {chapters,boss,chapter,deadline,pressure,retryBoss,phase} from './campaign.js'
+import {notebook,rootChart,bindGlossary} from './notebook.js'
+import {lessons,books,byRoot} from './content.js'
+import {char,word,keyResult,start,advance,tick,guided} from './rules.js'
+import {icon} from './icons.js'
+import {stage} from './art.js'
+import {initKeyboard,render,$,keys} from './view.js'
+import {duel} from './duel.js'
+
+const modal=$('#modal'),page=$('#page')
+const dictionary=bindGlossary(page,modal)
+const menus={learn:'練功館',story:'香港闖關',read:'詩文練習',duel:'天下太平'}
+const storage={
+  get(k){try{return localStorage.getItem('cj.'+k)}catch{return null}},
+  set(k,v){try{localStorage.setItem('cj.'+k,v)}catch{}}
+}
+let s={mode:'title'},art,frame,previous,hold=0,audio,muted=storage.get('sound')!=='yes'
+function chime(notes){
+  if(muted||!window.AudioContext)return
+  audio??=new AudioContext()
+  audio.resume().catch(()=>{})
+  notes.forEach((freq,i)=>{
+    const o=audio.createOscillator(),g=audio.createGain(),when=audio.currentTime+i*.072
+    o.type='sine';o.frequency.value=freq
+    g.gain.setValueAtTime(.0001,when)
+    g.gain.exponentialRampToValueAtTime(.105,when+.012)
+    g.gain.exponentialRampToValueAtTime(.0001,when+.28)
+    o.connect(g).connect(audio.destination)
+    o.start(when);o.stop(when+.3)
+  })
+}
+function sound(){
+  for(const b of [$('#audio'),$('#titleAudio')]){
+    b.innerHTML=icon(muted?'mute':'audio')
+    b.ariaPressed=!muted
+    b.title=b.ariaLabel=muted?'開啟音效':'靜音'
+  }
+}
+function popup(title,html,locked=false){
+  dictionary.reset()
+  page.innerHTML=`<div class="heading"><h2 id="heading">${title}</h2>${locked?'':`<button class="close" data-action="close" aria-label="關閉">${icon('close')}</button>`}</div>${html}`
+  if(locked&&s.over)page.insertAdjacentHTML('beforeend',button('title','返主選單'))
+  modal.dataset.lock=String(locked)
+  if(!modal.open)modal.showModal()
+  modal.scrollTop=0
+  page.querySelector('button,select')?.focus({preventScroll:true})
+}
+function hide(){dictionary.reset();modal.close();previous=performance.now()}
+function button(action,text,primary=false){
+  return `<button data-action="${action}" class="option ${primary?'primary':''}">${text}</button>`
+}
+function choose(mode){
+  if(s.mode==='duel'&&!s.over)return online.confirmLeave(()=>choose(mode))
+  if(mode==='duel')return online.menu()
+  let items=''
+  if(mode==='story'){
+    const rewards=chapters.map((c,i)=>`<b class="${storage.get('seal'+i)?'earned':''}">${c.seal}</b>`).join('')
+    items=`<div class="seals">${rewards}</div>
+    <p>墨獅王偷走咗「香港之光」四個字，成個維港熄晒燈。跟阿朗同茶記貓花卷，沿路搶返四個字！</p>
+    <div class="destinations">${chapters.map((c,i)=>`<button class="destination" data-action="story-${i}" style="background-image:linear-gradient(transparent 0%,#081425fa),url(./${c.scene}.jpg)">
+      <span>第 ${i+1} 關 · 橫向${c.view==='run'?' / 向前跑':''}</span><b>${c.title}</b><small>首領　${c.boss}</small></button>`).join('')}</div>
+    <button class="arcade option" data-action="story-${chapters.length}">${icon('star')} 維港夜戰 · 無盡模式</button>`
+  }else if(mode==='read'){
+    items=`<div class="list">${books.map((book,i)=>`<div class="book panelrow"><span>${book.title}<small>${book.author} · ${book.plain.length} 字</small></span>${button('read-'+i,'照打',true)}${button('recall-'+i,'背誦')}</div>`).join('')}</div><p>照打會顯示全文。背誦會遮起部分字，唔記得就撳提示。</p>`
+  }else{
+    items=`<div class="actions lessonMenu">${button('home','行入練功館',true)}${button('mistakes','重練錯字')}</div><div class="list">${lessons.map(({title,desc},i)=>`<button class="panelrow" data-action="learn-${i}"><strong>${i+1}</strong><span>${title}<small>${desc}</small></span>${storage.get('course.'+i)?icon('check'):''}</button>`).join('')}</div>`
+  }
+  popup(icon(mode)+menus[mode],items,s.over)
+  if(s.over&&mode!=='learn')page.insertAdjacentHTML('beforeend',button('home','返練功館'))
+}
+function launchChapter(id){
+  if(id===chapters.length)return startGame('story',id)
+  const c=chapters[id]
+  popup('第 '+(id+1)+' 關　'+c.title,`<div class="chapterScene" style="background-image:linear-gradient(transparent 50%,#041124),url(./${c.scene}.jpg)"><b>${c.place}</b></div>
+    <h3>${c.speaker}</h3><p>「${c.intro}」</p>
+    <p class="mission">${c.mission}</p><div class="actions">${button('go-'+id,'橫向闖關',true)}${c.view==='run'?button('run-'+id,'向前跑'):''}${button('map','揀關')}</div>`,s.over)
+}
+function startGame(mode,id=0,recall=false,options={}){
+  hide()
+  if(s.mode==='title'){
+    $('#titleScreen').hidden=true
+    $('#app').hidden=false
+    art??=stage()
+    frame=requestAnimationFrame(loop)
+  }
+  if(document.activeElement?.matches('button'))document.activeElement.blur()
+  s=start(mode,id,recall)
+  s.forward=!!options.forward
+  $('#lesson').hidden=false
+  $('#world').onclick=null
+  $('#stations').onclick=null
+  $('#stations').replaceChildren()
+  if(options.hall){
+    s.hall=hallState()
+    s.completed=lessons.filter((_,i)=>storage.get('course.'+i)).length
+    hallControls(s.hall,$('#world'),activate)
+  }else if(mode==='learn'){
+    $('#stations').innerHTML=`<button id="returnHall">${icon('learn')} 返練功館</button>`
+    $('#returnHall').onclick=home
+  }
+  s.drill=options.drill
+
+  if(options.checkpoint)retryBoss(s)
+  if(options.practice){
+    s.text=options.practice
+    s.review=true
+  }
+  s.teaching=mode==='learn'&&!s.hall&&!options.fromWelcome
+  hold=0
+  $('#world').dataset.mode=mode
+  $('#labels').innerHTML=$('#burst').innerHTML=''
+  for(const b of document.querySelectorAll('nav button'))b.toggleAttribute('aria-current',b.dataset.nav===mode)
+  $('#pause').disabled=mode==='duel'
+  $('#pause').title=mode==='duel'?'連線對戰期間唔可以暫停':'暫停'
+  art.scene(mode==='story'?chapter(s).scene:mode==='learn'?'hall':mode==='read'?'ferry':'night')
+  render(s)
+  return s
+}
+function beginExercise(){
+  s.teaching=s.replaying=false
+  render(s)
+}
+$('#teacher').onclick=e=>{
+  if(e.target.closest('#begin'))beginExercise()
+}
+$('#lesson').onclick=e=>{if(s.hall&&e.target.closest('#firstLesson'))activate('continue')}
+$('#score').onclick=e=>{
+  if(!e.target.closest('#askSunny')||s.over||s.merged)return
+  s.teaching=s.replaying=true
+  render(s)
+}
+function returnToTitle(){
+  if(s.mode==='duel'&&!s.over)return online.confirmLeave(returnToTitle)
+  hide()
+  cancelAnimationFrame(frame)
+  $('#app').hidden=true
+  $('#titleScreen').hidden=false
+  mainMenu.select(s.mode)
+  s={mode:'title'}
+}
+function home(){startGame('learn',0,false,{hall:true})}
+function activate(action){
+  if(action==='roots')return reference()
+  if(action==='lessons')return choose('learn')
+  if(action==='mistakes'){
+    const words=storage.get('missed')
+    if(words)return startGame('learn',lessons.length-1,false,{practice:words})
+    return popup('重練錯字','<p>暫時冇錯字。喺練功館練習時，撳錯過嘅字會記低喺呢部機。</p>'+button(s.over?'home':'close','知道喇',true),s.over)
+  }
+  if(action==='dummy'||action==='spar'){
+    return startGame('learn',lessons.length-1,false,{drill:action,practice:drillWords(action)})
+  }
+  startGame('learn')
+}
+function help(){
+  popup(icon('help')+'玩法說明',`<h3>睇字形，搵字根</h3><p>「明」拆做左邊「日」同右邊「月」，順序撳 A、B 就打到。用畫面鍵盤，或者用電腦鍵盤直接打英文字母。唔使撳空格揀字。</p>
+    <p>打錯可以即刻再試。退格鍵可以刪走上一碼。喺主選單用方向鍵揀模式，撳 Enter 確定，或者直接撳選項。玩緊嗰陣撳左上角遊戲名就可以返主選單。</p>
+    <h3>點樣過關？</h3>
+    <p>練功館冇限時。小晴會先示範一次。撳「開始練習」、Enter 或者直接打第一個碼就可以試。撳右上角「小晴」可以再睇一次。撳方向鍵行近書架、卷軸、木人樁或者獅頭，再撳 Enter。用手機直接點選練習位置。撳「拆字筆記」逐步睇點樣取碼。有底線嘅詞語可以撳入去睇解釋。喺筆記同字根表都可以打開「詞彙表」查字。每課後段會收起提示。</p><p>闖關打啱一個字就出招，打完詞句就擊退小怪。阿朗會自動跑同轉線。綠條用完會扣一顆心，打啱字可以拖慢敵人進攻。紅條係首領體力。閘門落鎖後，打完三輪，三盞燈轉綠就會開閘。無盡模式嘅綠條限時固定。</p>
+    <p>詩文會自動跳過標點。天下太平用房號同朋友一齊打同一篇，先完成嘅人就贏。連線期間唔會暫停。</p>
+    <p><a href="./credits.txt" target="_blank" rel="noopener">教材及授權</a>　<a href="./three-license.txt" target="_blank" rel="noopener">Three.js</a></p>${button('close','明白喇',true)}`)
+}
+function reference(key='H'){
+  popup(icon('keyboard')+'倉頡字根表',rootChart(key)+button('close','繼續玩',true))
+}
+$('#notepad').onclick=()=>{
+  if(s.mode==='learn'&&!s.over)popup(icon('read')+'拆字筆記',notebook(s)+button('close','繼續練習',true))
+}
+function pause(){
+  if(modal.open||s.mode==='duel'||s.over)return
+  popup(icon('pause')+'暫停咗',`<p>${menus[s.mode]} · 已經打啱 ${s.total} 個字</p><div class="actions">${button('close','繼續玩',true)}${button('retry','再玩一次')}${button('choose','揀其他')}${button('title','返主選單')}</div>`)
+}
+function finish(){
+  const {mode,id}=s
+  if(s.won&&mode==='learn'&&!s.review)storage.set('course.'+id,'1')
+  if(s.night)storage.set('best',Math.max(s.total,Number(storage.get('best'))||0))
+  if(s.drill){
+    return popup('練功完成！',`<p>打啱 ${s.total} 個字，最高 ${s.bestCombo} 連擊。</p><div class="actions">${button('practice','再抽一組',true)}${button('home','返練功館')}</div>`,true)
+  }
+  const next=mode==='learn'&&id+1<lessons.length
+  if(mode==='story'&&!s.night){
+    const c=chapter(s)
+    if(s.won)storage.set('seal'+id,'1')
+    const last=id===chapters.length-1
+    const title=s.won?(last?'香港之光 · 完成故事！':'完成第 '+(id+1)+' 關！'):'休息一陣再嚟！'
+    const message=s.won?c.outro:boss(s)?'差少少就打贏'+c.boss+'！可以由首領戰再試。':'啲墨仔追到喇。再試嗰陣，隨時撳字根提示。'
+    const primary=s.won?button('next',last?'挑戰無盡模式':'下一關',true):button(boss(s)?'checkpoint':'retry',boss(s)?'再戰首領':'再試一次',true)
+    chime(s.won?[523,659,784,1046]:[330,220])
+    popup(icon('star')+title,`${s.won?'<div class="seals"><b class="earned">'+c.seal+'</b> 取回「'+c.seal+'」字</div>':''}
+      <p>${message}</p><p>打啱 ${s.total} 個字　·　最高 ${s.bestCombo||0} 連擊</p>
+      <div class="actions">${primary}${button('map','揀關')}${button('home','返練功館')}</div>`,true)
+    return
+  }
+  const review=s.missed.length?button('review','重練錯字 · '+s.missed.length):''
+  const extra=next?button('next',mode==='learn'?'下一課':'下一關',true):
+    mode==='read'?button('recall-'+id,'遮字背誦',true):mode==='learn'?button('story-0','去香港闖關',true):''
+  chime(s.won?[523,659,784,1046]:[440,330,220])
+  popup(icon('star')+(s.won?'完成喇！':'維港夜戰結束'),
+    `<p>打啱咗 ${s.total} 個字${s.night?'，守住 '+s.task+' 波，最高紀錄 '+storage.get('best')+' 字':'，撳錯咗 '+s.errors+' 次'}。</p>${mode==='read'?`<p class="completeText">${books[id].text}</p>`:''}
+     <div class="actions">${extra}${review}${button('retry','再玩一次',!extra)}${button('choose','揀其他')}${button('home','返練功館')}</div>`,true)
+}
+const online=duel({popup,button,hide,startGame,home,chime})
+page.onclick=e=>{
+  const action=e.target.closest('button')?.dataset.action
+  if(!action)return
+  const [mode,id]=action.split('-')
+  if(mode==='room')return online.action(id)
+  if(action==='title')return returnToTitle()
+  if(action==='practice')return activate(s.drill)
+  if(action==='mistakes')return activate('mistakes')
+  if(mode==='root')return reference(id)
+  if(mode==='map')return choose('story')
+  if(mode==='story')return launchChapter(+id)
+  if(mode==='go'||mode==='run')return startGame('story',+id,false,{forward:mode==='run'})
+  if(action==='checkpoint')return startGame('story',s.id,false,{checkpoint:true,forward:s.forward})
+  if(action==='review')return startGame('learn',s.id,false,{practice:s.missed.join('')})
+  if(id!=null)return startGame(mode==='recall'?'read':mode,+id,mode==='recall')
+  if(action==='close')hide()
+  if(action==='retry')s.hall?home():startGame(s.mode,s.id,s.recall,{forward:s.forward,practice:s.review?s.text:null,drill:s.drill})
+  if(action==='choose')choose(s.mode)
+  if(action==='home')home()
+  if(action==='next')s.mode==='story'?launchChapter(s.id+1):startGame(s.mode,s.id+1)
+}
+function dismiss(){
+  if(!dictionary.back()&&modal.dataset.lock!=='true')hide()
+}
+modal.oncancel=e=>{e.preventDefault();dismiss()}
+modal.onclick=e=>{if(e.target===modal)dismiss()}
+function nextChar(){
+  hold=0
+  const wasLast=s.index===word(s).length-1
+  advance(s)
+  if(s.over)return finish()
+  if(s.mode==='story'&&wasLast){
+    art.enter()
+    if(boss(s)&&!s.night&&phase(s)===0){
+      chime([262,392,523])
+      const badge=document.createElement('div')
+      badge.className='bossEntry'
+      badge.textContent='閘門已鎖！　'+chapter(s).boss+' 出現！'
+      $('#burst').replaceChildren(badge)
+      setTimeout(()=>badge.remove(),1350)
+    }
+  }
+  if(newSection(s))s.teaching=true
+  render(s)
+}
+function input(key){
+  if(s.mode==='title'||modal.open||s.over)return
+  if(s.hall){
+    if(key==='Backspace')return
+    const welcomed=!s.hall.explored&&key==='A'
+    startGame('learn',0,false,{fromWelcome:welcomed})
+    if(!welcomed)return
+  }
+  if(s.mode==='duel'&&!online.ready())return
+  if(s.merged){
+    if(key==='Backspace'||(boss(s)&&!s.night&&phase(s)===2&&s.index===s.text.length-1))return
+    nextChar()
+    if(s.over)return
+  }
+  if(s.teaching){
+    if(key==='Backspace')return
+    s.teaching=s.replaying=false
+  }
+  const outcome=keyResult(s,key)
+  if(!outcome)return
+  const b=keys.get(key)
+  if(b){
+    b.classList.add(outcome==='wrong'?'wrong':'press')
+    setTimeout(()=>b.classList.remove('wrong','press'),150)
+  }
+  if(outcome==='wrong'){
+    s.wrongKey=key
+    if(s.mode==='learn')storage.set('missed',[...new Set((storage.get('missed')||'')+char(s))].join(''))
+    chime([235,180])
+    const el=s.mode==='learn'?$('#lesson'):$('#challenge')
+    el.classList.add('shake');setTimeout(()=>el.classList.remove('shake'),220)
+  }
+  if(outcome==='charge')chime([392+s.prefix.length*65])
+  if(outcome==='hit'){
+    if(s.mode==='learn'&&s.review&&!s.missed.includes(char(s)))storage.set('missed',(storage.get('missed')||'').replace(char(s),''))
+    chime([523,784])
+    if(s.mode==='duel')return online.submit(s.prefix)
+    art.hit(s.index===word(s).length-1&&(!boss(s)||s.night||phase(s)===chapter(s).phases.length-1))
+    if(boss(s)&&!s.night&&s.index===s.text.length-1)chime(phase(s)===2?[659,784,988,1318]:[659,988])
+    if(s.mode==='story'){
+      const reward=document.createElement('div')
+      reward.className='reward'
+      reward.textContent=s.combo>1?s.combo+' 連擊':char(s)+'！'
+      $('#burst .reward')?.remove()
+      $('#burst').append(reward)
+      setTimeout(()=>reward.remove(),850)
+    }
+    if(s.mode==='read'||s.mode==='story'&&s.index<word(s).length-1)return nextChar()
+    hold=s.mode==='learn'?.48:boss(s)&&!s.night&&phase(s)===2?1.55:.61
+  }
+  render(s)
+}
+for(const b of document.querySelectorAll('nav button')){
+  b.innerHTML=icon(b.dataset.nav)+b.textContent
+  b.onclick=()=>b.dataset.nav==='learn'&&!s.hall&&s.mode!=='duel'?home():choose(b.dataset.nav)
+}
+$('#selectMode').onclick=()=>choose(s.mode)
+const mainMenu=titleMenu(menus,chime,mode=>mode==='learn'?home():choose(mode))
+$('#toTitle').onclick=returnToTitle
+$('#titleAudio').onclick=$('#audio').onclick=()=>{muted=!muted;storage.set('sound',muted?'no':'yes');sound();chime([523,659])}
+$('#titleHelp').onclick=$('#help').onclick=help
+$('#pause').onclick=pause
+$('#reference').innerHTML=icon('keyboard')+'<span>字根表</span>'
+$('#reference').onclick=()=>reference()
+$('#hint').onclick=()=>{
+  if(s.merged||s.over)return
+  if(s.hall)return activate('mistakes')
+  if(s.teaching){
+    s.teaching=s.replaying=false
+    s.hint=true
+  }else s.hint=!guided(s)
+  s.miss=false
+  render(s)
+  if(s.hint&&s.mode==='learn'&&!$('#lesson .slots')&&byRoot(char(s)))$('#tip').innerHTML=`「${char(s)}」嘅字根就係佢自己，撳 <kbd>${byRoot(char(s))}</kbd>`
+}
+window.addEventListener('keydown',e=>{
+  if(modal.open||e.repeat||e.altKey||e.ctrlKey||e.metaKey)return
+  if(s.mode==='title')return mainMenu.keydown(e)
+  if(s.teaching&&e.key==='Enter'&&!document.activeElement?.matches('button')){
+    e.preventDefault();beginExercise();return
+  }
+  if(s.hall&&moveKey(s.hall,e.key,true)){
+    e.preventDefault()
+    if(document.activeElement?.matches('button'))document.activeElement.blur()
+    return
+  }
+  if(s.hall&&e.key==='Enter'&&!document.activeElement?.matches('button')){
+    e.preventDefault();activate(s.hall.near?.action||'continue');return
+  }
+  if(e.key==='Escape'){e.preventDefault();pause();return}
+  const key=/^Key[A-Z]$/.test(e.code)?e.code.slice(-1):e.key==='Backspace'?e.key:e.key.toUpperCase()
+  if(keys.has(key)||key==='Backspace'){e.preventDefault();input(key)}
+})
+window.addEventListener('keyup',e=>{if(s.hall)moveKey(s.hall,e.key,false)})
+window.addEventListener('blur',()=>{if(s.hall)s.hall.dx=s.hall.dy=0})
+document.addEventListener('visibilitychange',()=>{
+  if(document.hidden&&s.mode==='story')pause()
+})
+const reducedMotion=matchMedia('(prefers-reduced-motion: reduce)')
+function loop(now){
+  const paused=modal.open||s.over
+  const dt=Math.min(.25,(now-previous)/1000)
+  previous=now
+  if(!paused){
+    if(s.hall){
+      const h=s.hall,near=h.near
+      const action=walk(h,dt,reducedMotion.matches)
+      if(h.explored&&!$('#lesson').hidden)$('#lesson').hidden=true
+      if(near!==h.near){
+        for(const b of document.querySelectorAll('.station'))b.classList.toggle('near',b.dataset.station===h.near?.action)
+        $('#tip').textContent=h.near?'撳 Enter　'+h.near.title:'點選位置，或用方向鍵行近再撳 Enter'
+      }
+      if(action)activate(action)
+    }
+    if(hold&&(hold-=dt)<=0)nextChar()
+    if(!reducedMotion.matches)travel(s,dt)
+    if(tick(s,dt)){
+      art.hurt();chime([196,147])
+      if(s.over)finish()
+      else render(s)
+    }
+    if(!s.over&&deadline(s)){
+      const meter=$('#challenge .time i')
+      meter.style.transform=`scaleX(${1-pressure(s)})`
+      meter.classList.toggle('alarm',pressure(s)>.72)
+    }
+  }
+  art.draw(now,s,paused)
+  frame=requestAnimationFrame(loop)
+}
+$("#titleHelp").innerHTML=$("#help").innerHTML=icon("help")
+$("#pause").innerHTML=icon("pause")
+$("#hint").setAttribute("aria-label","字根提示")
+$("#reference").setAttribute("aria-label","倉頡字根表")
+sound()
+initKeyboard(input)

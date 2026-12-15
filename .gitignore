@@ -1,0 +1,20 @@
+dist/
+.DS_Store
+node_modules/
+.wrangler/
+outputs/
+
+# Local deployment metadata, development notes and credentials
+/.openai/
+/HANDOFF.md
+.env
+.env.*
+!.env.example
+.dev.vars
+.dev.vars.*
+*.pem
+*.key
+
+# Optional offline renders
+/public/voice/
+__pycache__/
