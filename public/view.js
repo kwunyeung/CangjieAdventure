@@ -29,10 +29,29 @@ function tablet(s){
     const [layout,a,b,,split]=parts
     const cells=layout==='tri'?[a,...b]:[a,b]
     const active=layout==='tri'?s.prefix.length:Number(s.prefix.length>=split)
-    body=`<div class="parts ${layout==='in'?'inside':layout}">${cells.map((v,i)=>`<span class="${i===active?'active':i<active?'done':''}"><b style="font-size:${v.length===1?1:.5}em">${v}</b></span>`).join('')}</div>`
+    const compact=(layout==='lr'&&'亻扌氵忄'.includes(a))||(layout==='tb'&&'宀艹'.includes(a))
+    body=`<div class="parts ${layout==='in'?'inside':layout}${compact?' compact':''}">${cells.map((v,i)=>
+      `<span class="${i===active?'active':i<active?'done':''}"><b style="font-size:${v.length===1?1:.5}em">${v}</b></span>`
+    ).join('')}</div>`
   }
   return `<div class="tablet" aria-label="${letter}">${body}<i class="spark s1"></i><i class="spark s2"></i><i class="spark s3"></i></div>`+
     (targetCode(s).length>1||!guided(s)?slots(s):'')
+}
+function showNote(s){
+  const panel=$('#notepad')
+  if(s.mode!=='learn'||s.teaching||s.hall||s.drill||s.over){
+    panel.replaceChildren()
+    return
+  }
+  // Keep the portrait and button mounted as the player types.
+  if(!panel.firstElementChild)panel.innerHTML=`<button id="notes" aria-label="拆字筆記" aria-describedby="noteLine" aria-haspopup="dialog">
+    <span class="noteSunny">${sunny()}</span>
+    <span class="noteHead">小晴 <span class="noteStep"></span>
+      <span class="noteOpen">${icon('read')} 拆字筆記 ${icon('down')}</span></span>
+    <span class="noteText" id="noteLine"></span></button>`
+  const {label,text}=note(s)
+  $('.noteStep').textContent=label
+  $('#noteLine').innerHTML=text
 }
 function marked(s,letter,i){
   const hide=s.recall&&i%3===1&&i>=s.index&&(i!==s.index||isMasked(s))
@@ -81,15 +100,17 @@ function explain(s,key){
   if(s.merged)return `<b>${c}</b>　打啱喇！`
   if(readyToCommit(s))return `<b class="candidate">${c}</b>　撳 <kbd>空白</kbd> 出字`
   const next=`「${byKey(key)}」<kbd>${key}</kbd>`
+  const part=s.mode==='learn'&&cues[c]?.[s.prefix.length]
+  const alternate=part&&part!==byKey(key)
   if(s.miss){
     if(s.wrongKey===' ')return `未打齊碼，跟住撳${next}`
-    const part=cues[c]?.[s.prefix.length]
-    if(s.mode==='learn'&&part&&part!==byKey(key))
+    if(alternate)
       return `「${c}」入面嘅「${part}」用${next}，再試吓！`
     return `撳咗 ${s.wrongKey}，試吓撳${next}`
   }
   if(s.mode==='learn'){
     if(!guided(s))return '試吓自己拆「'+c+'」，需要時可以揭提示。'
+    if(alternate)return `「${c}」嘅「${part}」用${next}`
     if(c==='日'&&s.index===0)return '日頭嘅「日」，撳 <kbd>A</kbd> 試吓！'
     return `「${c}」${s.prefix?'跟住':'先'}撳${next}`
   }
@@ -123,7 +144,7 @@ export function render(s){
   $('#world').classList.toggle('exploring',!!s.hall)
   $('#world').classList.toggle('teaching',!!s.teaching)
   $('#teacher').innerHTML=s.teaching?introduction(s):''
-  $('#notepad').innerHTML=mode==='learn'&&!s.teaching&&!s.hall&&!s.drill?note(s):''
+  showNote(s)
   if(s.hall){
     $('#selectMode').innerHTML=icon('learn')+' 阿朗練功館 '+icon('down')
     $('#score').innerHTML=icon('star')+s.completed+' / '+lessons.length+' 課'

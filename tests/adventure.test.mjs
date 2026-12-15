@@ -6,9 +6,9 @@ import {lessons,cues,families} from '../public/academy.js'
 import {entries,markTerms} from '../public/glossary.js'
 import {talk,newSection,introduction} from '../public/mentor.js'
 import {codes} from '../public/codes.js'
-import {byRoot} from '../public/content.js'
+import {byRoot,byKey} from '../public/content.js'
 import {start,keyResult,advance,targetCode,tick} from '../public/rules.js'
-import {notebook,rootChart,diagram} from '../public/notebook.js'
+import {note,notebook,rootChart,diagram} from '../public/notebook.js'
 import {boss,chapter,chapters,health,phase,retryBoss} from '../public/campaign.js'
 import {indicators} from '../public/gate.js'
 import {travel} from '../public/scroll.js'
@@ -40,6 +40,46 @@ test('illustrated lessons pair every cue and family with the right code',()=>{
       s.index++
     }
   }
+})
+test('Sunny explains the current root and keeps independent practice unprompted',()=>{
+  for(const [id,l] of lessons.entries()){
+    const s=start('learn',id)
+    for(const c of l.items){
+      if(s.index>=l.show)assert.doesNotMatch(note(s).text,/<kbd>|<mark>/)
+      s.hint=true
+      for(const key of targetCode(s)){
+        const {text,label}=note(s)
+        assert.equal(label,`第 ${s.prefix.length+1} 碼`)
+        assert(text.includes(`<mark>${byKey(key)}</mark>`),c+' '+text)
+        assert(text.includes(`<kbd>${key}</kbd>`),c+' '+text)
+        assert.doesNotMatch(text,/undefined/)
+        keyResult(s,key)
+      }
+      assert.match(note(s).text,/空白/)
+      assert.equal(keyResult(s,' '),'hit')
+      assert.match(note(s).text,/打啱/)
+      advance(s)
+    }
+  }
+  const s={...start('learn',4),text:'休',review:true}
+  assert.doesNotMatch(note(s).text,/企人邊|<kbd>/)
+  keyResult(s,'A')
+  assert.match(note(s).text,/企人邊.*亻.*人.*<kbd>O/)
+  keyResult(s,'O')
+  assert.doesNotMatch(note(s).text,/木|<kbd>/)
+  s.hint=true
+  assert.match(note(s).text,/右邊.*木.*<kbd>D/)
+  keyResult(s,'Backspace')
+  assert.match(note(s).text,/企人邊/)
+})
+test('both card typefaces and their license ship with the browser build',async()=>{
+  const files=await bundle()
+  for(const font of ['kai','ming']){
+    const [type,data]=files['/'+font+'.woff2']
+    assert.equal(type,'font/woff2')
+    assert.equal(Buffer.from(data,'base64').toString('ascii',0,4),'wOF2')
+  }
+  assert.match(Buffer.from(files['/font-license.txt'][1],'base64').toString(),/SIL OPEN FONT LICENSE/)
 })
 test('the game ships sound effects without narration or speech controls',async()=>{
   const files=await bundle()

@@ -2,6 +2,9 @@
 
 小晴係原創角色。
 
+練功館字卡用霞鶩文楷 TC Medium 同 Noto Serif CJK HK Black。
+兩款字型都按遊戲用字節錄成 WOFF2。來源、版權同 SIL Open Font License 1.1 全文見 ./font-license.txt。
+
 遊戲用字碼表原始檔 ./codes.js
 2026-12-15 按遊戲題目節錄、轉大寫、合併並校訂。只供遊戲判題，並非通用輸入法。
 三代參考 Fcitx 5 Table Extra，倉頡資料為公有領域。

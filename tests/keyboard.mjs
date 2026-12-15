@@ -83,6 +83,17 @@ try{
     await touch('touchCancel')
     assert.equal(await page.locator('.touching,#tip.error').count(),0)
   }
+  for(const [width,height] of [[320,568],[375,667],[844,390],[390,844]]){
+    await setSize(width,height)
+    const bubble=await page.locator('#notes').boundingBox()
+    const tiles=await page.locator('#lesson .slots').boundingBox()
+    const panel=await page.locator('#console').boundingBox()
+    assert(await page.isVisible('#noteLine'))
+    assert.match(await page.innerText('#noteLine'),/左邊.*日.*A/)
+    assert(bubble.x+bubble.width<=width&&bubble.y+bubble.height<=panel.y)
+    assert(bubble.x>=tiles.x+tiles.width||bubble.y>=tiles.y+tiles.height)
+  }
+  assert.deepEqual(await key('A').boundingBox(),a)
   await key('A').tap()
   await page.tap('#usePhone')
   assert.equal(await page.inputValue('#phoneCode'),'A')

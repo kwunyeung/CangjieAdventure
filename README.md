@@ -4,6 +4,12 @@
 
 由「日」同「月」砌出「明」，再用倉頡打字闖過茶餐廳、叮叮車、天星小輪同維港。練功館有小晴嘅廣東話圖文教學、拆字筆記同詞彙表。仲可以隨時練詩文，或者開房同朋友玩「天下太平」。
 
+## 跟小晴拆字
+
+練功館會喺字卡旁邊逐碼提示。打「休」時，小晴會解釋點解企人邊「亻」用「人」。撳 O 之後，先輪到右邊嘅「木」D。熟手可以直接打，想重溫就撳小晴嘅對話框打開拆字筆記。
+
+喺「拆字筆記」或者「玩法說明」可以預覽同切換字卡字體。預設用楷書，亦可以揀粗明體。瀏覽器會記住你揀嘅字體。需要逐筆講解嘅字會保留分色筆畫圖。
+
 ## 打字同出招
 
 打「明」先撳 A（日）、B（月），見到候選字「明」就撳空白鍵確認。撳齊碼之後仲可以退格修改。四個模式都要確認先計分。
@@ -14,6 +20,14 @@
 
 - 闖關時敵人會退後，之後三個字唔會倒數，仲會亮起字根提示。
 - 對戰時可以預先睇最多三個字嘅倉頡碼。能量同效果只喺自己部機生效。每個字仍然要由伺服器核對，先完成全文嗰個贏。
+
+## 更新字卡字檔
+
+遊戲已經包含兩款字型嘅 WOFF2 子集。一般開發同部署唔使安裝字型工具。加新字之後，可以用裝咗 Brotli 嘅 FontTools，配合 [LXGW WenKai TC Medium](https://github.com/lxgw/LxgwWenkaiTC/releases/tag/v1.530) 同 [Noto Serif CJK HK Black](https://github.com/notofonts/noto-cjk/tree/main/Serif/OTF/TraditionalChineseHK) 原檔重新產生字檔。字型版本同授權見 [font-license.txt](public/font-license.txt)。
+
+```sh
+node scripts/subset-fonts.mjs LXGWWenKaiTC-Medium.ttf NotoSerifCJKhk-Black.otf
+```
 
 ## 本機開發
 

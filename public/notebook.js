@@ -49,18 +49,54 @@ function mapCue(shape,k){
  const root=byKey(k)
  return `<span class="mapping"><b>${shape}</b>${shape===root?'':`<i>取</i><b>${root}</b>`}<kbd>${k}</kbd></span>`
 }
+// Give just the reason for the current key. Keep the full derivation in worked().
+const shapeLabels={
+ 亻:'企人邊',忄:'豎心旁',扌:'提手旁',氵:'三點水',艹:'草花頭',宀:'寶蓋頭',囗:'外框',
+ 丿:'斜撇',丶:'一點',丨:'直豎',亅:'豎鉤',灬:'下面四點',凵:'開口框',亠:'點加一橫',工:'右邊嘅',小:'上面嘅'
+}
+const positions={lr:['左邊','右邊'],tb:['上面','下面'],in:['外面','入面'],tri:['上面','左下','右下']}
+// The same shape can play a different role inside another character.
+const stepHints={
+ 日:['「日」本身就係字根'],竹:['睇「竹」頂頭嗰撇'],
+ 尸:['「屋」左上角就係「尸」'],田:['外框都可以用「田」'],廿:['草花頭都用「廿」'],
+ 白:[,'下面係「日」'],千:[,'下面係「十」'],禾:[,'下面係「木」'],太:['先取完整嘅「大」'],
+ 丁:['先取上面嘅「一」'],川:['左邊一豎用「中」','中間一豎都用「中」','右邊一豎再用「中」'],
+ 屋:['左上角係「尸」','「至」先取上橫「一」','中間取「戈」','下面係「土」'],
+ 茶:[,'中間係「人」','下面係「木」'],
+ 門:['門框先取「日」','門框再取「弓」'],工:['上橫取「一」',,'下橫再取「一」'],
+ 小:['中間個鉤用「弓」','兩邊嘅點合埋用「金」'],
+ 生:[,'先取完整嘅「手」','底下長橫係「一」'],王:['上面一橫取「一」','餘低嘅部分係「土」'],
+ 車:['上面取「十」','中間取「田」','下面再取「十」'],
+ 東:['先取穿過日嘅「木」','直畫穿過日就似「田」'],
+ 想:['「相」留頭碼「木」','跳過月，留尾碼「山」'],
+ 言:[,'口上面第一橫用「一」','第二橫再用「一」','最後係「口」'],
+ 港:[,'「共」先取頭碼「廿」','「共」再取尾碼「金」','「巳」只留尾碼「山」'],
+ 齊:[,'下面用「難」字鍵'],難:['難字先取「廿」']
+}
+function reason(c,step,root){
+ const shape=cues[c]?.[step]??root
+ const hint=stepHints[c]?.[step]
+ if(hint)return hint
+ if(shape!==root)return `${shapeLabels[shape]??'部件'}「${shape}」當「${root}」`
+ const parts=splitParts(c)
+ if(parts){
+   const [type,a,b,,split]=parts
+   const i=type==='tri'?step:Number(step>=split)
+   const part=i?b:a
+   if(type==='tri'||part===root)return `${positions[type][i]}係「${root}」`
+   if(part==='言'&&step===1)return '「言」跳到尾碼「口」'
+   const first=step===(i?split:0)
+   return `「${part}」${first?'先':'再'}取「${root}」`
+ }
+ return c===root?`喺鍵盤搵「${root}」字根`:`${step?'跟住':'先'}取「${root}」`
+}
 export function note(s){
- const c=char(s), step=s.prefix.length, show=guided(s)||s.merged
- const ready=readyToCommit(s)
- const k=targetCode(s)[step]
- const shape=cues[c]?.[step]??byKey(k)
- const text=s.merged?'打啱喇！':ready?'睇清楚個字，撳空白鍵確認。':show?instruction(c):'自己試吓拆「'+c+'」。唔肯定就揭開筆記。'
- const cue=s.merged||ready?`<b>${c}　${s.prefix}</b>`:show?mapCue(shape,k):`<b>${c}　？</b>`
- return `<button id="notes" aria-label="拆字筆記" title="睇今課嘅取碼規則">
-    <span class="noteHead">${icon('read')} 拆字筆記 <span>${ready?'等你確認':s.review?'重溫':show&&!s.merged?'第 '+(step+1)+' 碼':'練習'}</span></span>
-    <span class="noteMap">${cue}</span>
-    <span class="noteText">${text}</span>
-    <span class="noteOpen">睇取碼規則 ${icon('down')}</span></button>`
+ const c=char(s), step=s.prefix.length, key=targetCode(s)[step]
+ if(s.merged)return {label:'完成',text:`「${c}」打啱喇！`}
+ if(readyToCommit(s))return {label:'出字',text:`撳 <kbd>空白</kbd> 打出「${c}」`}
+ if(!guided(s)||!key)return {label:s.review?'重溫':'自己試',text:`試吓自己拆「${c}」！`}
+ const why=reason(c,step,byKey(key)).replace(/「(.)」/g,'<mark>$1</mark>')
+ return {label:`第 ${step+1} 碼`,text:`${why}，<span class="pressKey">撳 <kbd>${key}</kbd></span>`}
 }
 function worked(c,caption){
  const code=codes[c][0]

@@ -21,6 +21,14 @@ const storage={
   set(k,v){try{localStorage.setItem('cj.'+k,v)}catch{}}
 }
 let s={mode:'title'},art,frame,previous,hold=0,audio,muted=storage.get('sound')!=='yes'
+const ui=document.documentElement
+ui.dataset.face=storage.get('face')==='ming'?'ming':'kai'
+function typePicker(sample='明'){
+  const options=[['kai','楷書'],['ming','粗明體']]
+  return `<div class="typePicker" role="group" aria-label="字卡字體">字卡字體
+    ${options.map(([face,label])=>`<button data-face="${face}" aria-pressed="${face===ui.dataset.face}">
+      <b aria-hidden="true">${sample}</b>${label}</button>`).join('')}</div>`
+}
 function chime(notes){
   if(muted||!window.AudioContext)return
   audio??=new AudioContext()
@@ -159,22 +167,22 @@ function activate(action){
   startGame('learn')
 }
 function help(){
-  popup(icon('help')+'玩法說明',`<h3>睇字形，搵字根</h3><p>「明」拆做左邊「日」同右邊「月」，先撳 A，再撳 B。見到候選字「明」，撳空白鍵就出字。每個字都要用空白鍵確認，先會計分同出招。</p>
+  popup(icon('help')+'玩法說明',`${typePicker()}<h3>睇字形，搵字根</h3><p>「明」拆做左邊「日」同右邊「月」，先撳 A，再撳 B。見到候選字「明」，撳空白鍵就出字。每個字都要用空白鍵確認，先會計分同出招。</p>
     <p>打錯可以即刻再試。退格鍵可以刪走上一碼。手機上可以按住字根，滑到啱嘅鍵先放手。撳空白鍵旁邊嘅 A 可以顯示或收起英文字母。撳地球掣可以用手機鍵盤打英文字母，或者用倉頡輸入一個中文字，再撳空白鍵確認。撳「字根鍵盤」就切返嚟。喺主選單用方向鍵揀模式，撳 Enter 確定，或者直接撳選項。玩緊嗰陣撳左上角遊戲名就可以返主選單。</p>
-    <h3>點樣過關？</h3>
     <h3>阿朗有咩招式？</h3>
     <p>由一碼到五碼，依次出流光拳、雙龍掌、旋風拳、雷霆拳同流星拳。碼愈多，逼近緊嘅敵人就退得愈遠。</p>
     <p>香港闖關同天下太平每個字一次打啱就儲氣。一兩碼儲一格，三四碼儲兩格，五碼儲三格。未儲滿打錯會散氣。五格全滿，撳「必殺」或者 Enter 出「醒獅破陣」！</p>
     <p>之後三個字會亮起字根提示。闖關時敵人會退後再停低，對戰時會預先顯示下面幾個字嘅倉頡碼。每個字仍然要自己打。</p>
-    <p>練功館冇限時。小晴會先示範一次。撳「開始練習」、Enter 或者直接打第一個碼就可以試。撳右上角「小晴」可以再睇一次。撳方向鍵行近書架、卷軸、木人樁或者獅頭，再撳 Enter。用手機直接點選練習位置。撳「拆字筆記」逐步睇點樣取碼。有底線嘅詞語可以撳入去睇解釋。喺筆記同字根表都可以打開「詞彙表」查字。每課後段會收起提示。</p><p>闖關打啱一個字就出招，打完詞句就擊退小怪。阿朗會自動跑同轉線。綠條用完會扣一顆心，打啱字可以拖慢敵人進攻。紅條係首領體力。閘門落鎖後，打完三輪，三盞燈轉綠就會開閘。無盡模式嘅綠條限時固定。</p>
+    <h3>點樣過關？</h3>
+    <p>練功館冇限時。小晴會先示範一次。撳「開始練習」、Enter 或者直接打第一個碼就可以試。撳右上角「小晴」可以再睇一次。撳方向鍵行近書架、卷軸、木人樁或者獅頭，再撳 Enter。用手機直接點選練習位置。先睇字卡旁邊小晴嘅提示，跟住金色字形逐碼打。撳對話框可以睇「拆字筆記」同換字體。有底線嘅詞語可以撳入去睇解釋。喺筆記同字根表都可以打開「詞彙表」查字。每課後段會收起提示。</p><p>闖關打啱一個字就出招，打完詞句就擊退小怪。阿朗會自動跑同轉線。綠條用完會扣一顆心，打啱字可以拖慢敵人進攻。紅條係首領體力。閘門落鎖後，打完三輪，三盞燈轉綠就會開閘。無盡模式嘅綠條限時固定。</p>
     <p>詩文會自動跳過標點。天下太平用房號同朋友一齊打同一篇，先完成嘅人就贏。連線期間唔會暫停。</p>
-    <p><a href="./credits.txt" target="_blank" rel="noopener">教材及授權</a>　<a href="./three-license.txt" target="_blank" rel="noopener">Three.js</a></p>${button('close','明白喇',true)}`)
+    <p><a href="./credits.txt" target="_blank" rel="noopener">教材及授權</a>　<a href="./font-license.txt" target="_blank" rel="noopener">字體授權</a>　<a href="./three-license.txt" target="_blank" rel="noopener">Three.js</a></p>${button('close','明白喇',true)}`)
 }
 function reference(key='H'){
   popup(icon('keyboard')+'倉頡字根表',rootChart(key)+button('close','繼續玩',true))
 }
 $('#notepad').onclick=()=>{
-  if(s.mode==='learn'&&!s.over)popup(icon('read')+'拆字筆記',notebook(s)+button('close','繼續練習',true))
+  if(s.mode==='learn'&&!s.over)popup(icon('read')+'拆字筆記',typePicker(char(s))+notebook(s)+button('close','繼續練習',true))
 }
 function pause(){
   if(modal.open||s.mode==='duel'||s.over)return
@@ -211,6 +219,13 @@ function finish(){
 }
 const online=duel({popup,button,hide,startGame,home,chime})
 page.onclick=e=>{
+  const face=e.target.closest('.typePicker button')?.dataset.face
+  if(face){
+    ui.dataset.face=face
+    storage.set('face',face)
+    for(const b of page.querySelectorAll('.typePicker button'))b.ariaPressed=String(b.dataset.face===face)
+    return
+  }
   const action=e.target.closest('button')?.dataset.action
   if(!action)return
   const [mode,id]=action.split('-')
