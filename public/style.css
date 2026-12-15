@@ -101,18 +101,21 @@ nav button[aria-current]:after{content:"";position:absolute;bottom:0;left:6%;rig
 #tip.error{color:#ffb39d}
 #keyboard{display:grid;gap:clamp(8px,1.3dvh,14px);--gap:clamp(6px,.8vw,13px)}
 .row{justify-content:center;gap:var(--gap)}
-.key{height:var(--cap);width:calc((100% - var(--gap)*9)/10);position:relative;padding-top:4px;
+.key{height:var(--cap);width:calc((100% - var(--gap)*9)/10);position:relative}
+#keyboard button:active{transform:none}
+.keycap{display:flex;align-items:center;justify-content:center;position:relative;width:100%;height:100%;padding-top:4px;
+ pointer-events:none;
  border-radius:clamp(8px,1vw,14px);background:linear-gradient(155deg,#405978,#293f5c 80%);font-size:clamp(23px,min(3.4dvh,2.3vw),35px);
  border:1px solid #7592ac;box-shadow:inset 0 2px 0 #ffffff28,0 4px #1a2d46,0 6px 0 1px #060f20,0 8px 8px #02071040;
  text-shadow:0 2px 0 #13243e;font-weight:650}
 .key small{position:absolute;left:11%;top:6%;font:700 clamp(12px,1.55dvh,16px)/1.1 system-ui;color:#bfd5e9;text-shadow:none}
-.key.special{background:linear-gradient(145deg,#30445a,#223550);color:#9caec3;border-color:#51667e}
-.key.target{background:linear-gradient(160deg,#a4ffe3,#42e5bd 70%);border-color:#cefff1;color:#0c3540;text-shadow:0 1px #cffff0;
+.key.special .keycap{background:linear-gradient(145deg,#30445a,#223550);color:#9caec3;border-color:#51667e}
+.key.target .keycap{background:linear-gradient(160deg,#a4ffe3,#42e5bd 70%);border-color:#cefff1;color:#0c3540;text-shadow:0 1px #cffff0;
  box-shadow:inset 0 2px 0 #ffffff98,0 4px #169e83,0 6px 0 #094037,0 0 19px 3px #14efb478}
 .key.target small{color:#0d6357}
-.key.target:after{content:"";width:18px;height:9px;clip-path:polygon(0 0,100% 0,50% 100%);position:absolute;top:-5px;left:calc(50% - 9px);background:#fff6aa}
-.key:active,.key.press{transform:translateY(4px);box-shadow:0 2px #060f20;background:#28988e;color:white}
-.key.wrong{background:#b6384a;color:white}
+.key.target .keycap:after{content:"";width:18px;height:9px;clip-path:polygon(0 0,100% 0,50% 100%);position:absolute;top:-5px;left:calc(50% - 9px);background:#fff6aa}
+.key:is(:active,.press,.touching) .keycap{transform:translateY(4px);box-shadow:0 2px #060f20;background:#28988e;color:white}
+.key.wrong .keycap{background:#b6384a;color:white}
 @keyframes rise{0%{translate:0 -10px;opacity:0}20%{opacity:1}100%{translate:0 -110px;opacity:0}}
 @keyframes appear{from{opacity:.65;transform:rotateY(-28deg) scale(.92)}}
 @keyframes twinkle{from{opacity:.35;transform:scale(.6)}to{opacity:1;transform:scale(1.12)}}
@@ -184,16 +187,13 @@ p{color:#daebf7;line-height:1.7;margin:12px 0}
   #guide{gap:5px;min-height:66px}
   #guide button{padding:8px 10px}
   #guide button span{display:none}
-  .key{font-size:22px}
+  .keycap{font-size:22px}
   .key small{font-size:12px}
   #tip{font-size:16px}
 }
 @media(max-width:660px){
-  :root{--cap:clamp(50px,7.4dvh,70px)}
   #lesson{--sz:min(42cqh,38vw,200px);top:43%}
-  #console{padding:0 5px max(3dvh,env(safe-area-inset-bottom))}
-  #keyboard{--gap:clamp(3px,1.1vw,7px);gap:10px}
-  .key{flex-direction:column;gap:2px;font-size:clamp(18px,5.2vw,24px);padding:0;line-height:1.2;border-radius:8px}
+  .keycap{flex-direction:column;gap:2px;font-size:clamp(18px,5.2vw,24px);padding:0;line-height:1.2;border-radius:8px}
   .key small{position:static;font-size:13px}
   #guide{padding:6px 3px;min-height:74px}
   #guide button{padding:8px}
@@ -235,7 +235,7 @@ p{color:#daebf7;line-height:1.7;margin:12px 0}
   #tip{font-size:14px}
   #keyboard{gap:6px;--gap:6px}
   #console{padding-bottom:8px}
-  .key{flex-direction:row;gap:5px;font-size:17px;padding:0;border-radius:6px}
+  .keycap{flex-direction:row;gap:5px;font-size:17px;padding:0;border-radius:6px}
   .key small{position:static}
   #lesson{top:43%}
   .slot{min-height:24px;font-size:14px;min-width:25px;padding:1px 5px}
@@ -631,13 +631,6 @@ hr{margin:18px 0;border:0;border-top:1px solid var(--rim)}
 }
 
 
-@media(max-width:680px) and (max-height:645px) and (orientation:portrait){
-  #app:has(.teaching){--cap:40px;grid-template-rows:auto minmax(288px,1fr) auto}
-  #app:has(.teaching) #guide{min-height:46px;padding-block:3px}
-  #app:has(.teaching) #tip{font-size:14px}
-  #app:has(.teaching) #keyboard{gap:7px}
-  #app:has(.teaching) #console{padding-bottom:max(8px,env(safe-area-inset-bottom))}
-}
 @container(max-width:355px) and (min-height:245px){
   #teacher{inset:49px 0 0;padding:6px 9px 12px}
   .mentorBoard{padding:8px}
@@ -672,4 +665,94 @@ hr{margin:18px 0;border:0;border-top:1px solid var(--rim)}
  .dictionary{font-size:14px;padding:5px 8px}
  .termHeading h2{font-size:20px}
  .termDetail p{font-size:16px}
+}
+
+/* Mobile QWERTY. The button fills its cell, including the space around the cap. */
+.sideKey,#phoneKeys{display:none}
+@media (max-width:660px) and (orientation:portrait), (max-height:560px) and (orientation:landscape){
+  #console{
+    --pitch:54px;--cap:44px;
+    padding:1px env(safe-area-inset-right) max(6px,env(safe-area-inset-bottom)) env(safe-area-inset-left);
+    -webkit-user-select:none;-webkit-touch-callout:none
+  }
+  #keyboard{--gap:0px;gap:0;order:-1;grid-template-columns:minmax(0,1fr)}
+  #keyboard .key,#keyboard .sideKey{height:var(--pitch);flex:0 0 10%;min-width:0;touch-action:none}
+  #keyboard .sideKey{display:flex;flex-basis:15%;font-size:14px}
+  .sideKey span,.keycap{width:calc(100% - 5px);height:var(--cap);border-radius:7px;
+    box-shadow:inset 0 1px #ffffff26,0 2px #0b172a,0 3px 2px #09152a80}
+  .keycap{font-size:clamp(18px,5vw,21px);gap:1px;line-height:1.1}
+  .key small{font-size:13px;line-height:1.1;color:#d8e6f7}
+  .key.target .keycap{box-shadow:inset 0 1px #ffffff89,0 2px #168275,0 0 12px #14efb458}
+  .sideKey span{display:flex;align-items:center;justify-content:center;width:78%;margin-right:auto;margin-left:3px;
+    color:#d9eaff;background:#233953;border:1px solid #516b85;font:700 14px system-ui;pointer-events:none}
+  .sideKey:last-child span{margin-left:auto;margin-right:3px}
+  .sideKey .icon{width:24px;height:24px}
+  .key:is(:active,.press,.touching) .keycap,.sideKey:is(:active,.touching) span{transform:none;box-shadow:0 1px #071729;background:#207f7a}
+  .key.wrong .keycap{background:#b6384a}
+  .key.touching:after{
+    content:attr(data-preview);position:absolute;z-index:4;pointer-events:none;
+    bottom:calc(100% - 2px);min-width:56px;padding:7px 4px;
+    font:800 21px/1.35 system-ui;color:#092d3b;background:#a6ffea;
+    border:1px solid white;border-radius:10px;box-shadow:0 3px 12px #06122499
+  }
+  .row:first-child .key:first-child:after{left:2px}
+  .row:first-child .key:last-child:after{right:2px}
+  #guide{min-height:var(--pitch);padding:2px 4px;gap:4px;grid-template-columns:15% 1fr 15%}
+  #guide button{padding:0;height:var(--cap);border-radius:9px}
+  #guide #tip{font-size:clamp(13px,3.8vw,16px);line-height:1.28;letter-spacing:0}
+  #tip kbd{line-height:1.35;margin-inline:.14em}
+}
+@media (max-width:660px) and (orientation:portrait) and (min-height:745px){
+  #console{padding-bottom:max(clamp(10px,calc(20svh - 138px),34px),env(safe-area-inset-bottom))}
+}
+@media (max-width:660px) and (orientation:portrait) and (max-height:645px){
+  #console{--pitch:50px;--cap:41px}
+  #app{min-height:0;grid-template-rows:auto minmax(0,1fr) auto}
+  #guide #tip{font-size:13px}
+}
+@media (max-height:560px) and (orientation:landscape){
+  #console{--pitch:38px;--cap:32px}
+  #keyboard{order:0}
+  #guide{grid-template-columns:60px 1fr 60px}
+  #guide #tip{font-size:14px}
+  .keycap{font-size:17px;gap:4px}
+}
+#app.usingPhone{
+  container:phone / size;position:fixed;inset:var(--visible-top,0px) 0 auto;
+  height:var(--visible-height,100dvh);min-height:0;grid-template-rows:auto minmax(0,1fr) auto
+}
+.usingPhone #keyboard,.usingPhone nav{display:none}
+.usingPhone #world{grid-row:2}
+.usingPhone #console{grid-row:3;padding-bottom:5px}
+.usingPhone #guide{min-height:42px;--cap:36px}
+.usingPhone #phoneKeys{display:flex;width:min(100%,540px);gap:6px;padding:3px 6px}
+#phoneCode,#useRoots{font-size:16px;border:1px solid #6488a7;border-radius:9px;padding:8px 10px}
+#phoneCode{min-width:0;flex:1;background:#08192d;color:#fff;user-select:text;-webkit-user-select:text}
+#phoneCode::placeholder{color:#bdcee1}
+#useRoots{background:#244460;color:var(--teal)}
+/* With the system keyboard open, keep the current character and code in view. */
+@container phone (max-height:390px){
+  #app #notepad,#app #returnHall,.reading>div:not(.line){display:none}
+  #app #lesson{top:46%;--sz:min(36cqh,28vw)}
+  #app #challenge{top:53%}
+  #app #hud{top:4px}
+  #app #hud>*{min-height:30px}
+  #app #guide{min-height:38px}
+  #app #console{padding-bottom:1px}
+}
+@container phone (max-height:300px){
+  #app header,#app #hud,#app #stations,#app .firstMove,#app .quest small{display:none}
+  #app #teacher{inset:0}
+  #app #lesson{top:36%;--sz:min(45cqh,30vw)}
+  #app #challenge{top:49%}
+  #app .quest{padding-block:3px}
+}
+@container phone (max-height:215px){
+  #app #guide #reference,#app #guide #hint,#app #labels{display:none}
+  #app #guide{display:block;min-height:0;padding-block:2px}
+  #app #guide #tip{font-size:13px}
+  #app #lesson{display:flex;align-items:center;gap:28px;top:45%;--sz:min(54cqh,60px)}
+  #app #lesson .slots{position:static;transform:none;margin:0}
+  #app #challenge .slots{display:none}
+  #app #phoneCode,#app #useRoots{padding-block:4px}
 }

@@ -7,27 +7,9 @@ import {chapter,boss,health,deadline} from './campaign.js'
 import {note,splitParts,diagram} from './notebook.js'
 import {icon} from './icons.js'
 import {char,word,targetCode,isMasked,guided,stages} from './rules.js'
+import {keys} from './keyboard.js'
 export const $=sel=>document.querySelector(sel)
-export const keys=new Map()
 
-export function initKeyboard(input){
-  for(const letters of ['QWERTYUIOP','ASDFGHJKL','ZXCVBNM']){
-    const row=document.createElement('div')
-    row.className='row'
-    for(const letter of letters){
-      const button=document.createElement('button')
-      const special=letter==='X'||letter==='Z'
-      button.className='key'+(special?' special':'')
-      button.innerHTML=`<small>${letter}</small>${byKey(letter)??'重'}`
-      button.setAttribute('aria-label',letter+' '+(byKey(letter)??'重')+(special?' 特別鍵':''))
-      button.dataset.key=letter
-      button.onclick=()=>input(letter)
-      keys.set(letter,button)
-      row.append(button)
-    }
-    $('#keyboard').append(row)
-  }
-}
 function slots(s){
   const code=targetCode(s)
   return `<div class="slots">${[...code].map((k,i)=>{
@@ -115,6 +97,8 @@ function explain(s,key){
 }
 export function render(s){
   const {mode,id,index,task}=s
+  const phone=$('#phoneCode')
+  if(document.activeElement===phone)phone.value=s.merged?'':s.prefix
   const name=mode==='learn'?lessons[id].title:mode==='story'?chapter(s).title:books[id].title
   const label=mode==='learn'?`第 ${id+1} 課`:mode==='story'?(s.night?'無盡':'第 '+(id+1)+' 關'):mode==='read'?books[id].author:'對戰'
   $('#selectMode').innerHTML=`${icon(mode)}<small>${label}</small><i></i>${name}${icon('down')}`

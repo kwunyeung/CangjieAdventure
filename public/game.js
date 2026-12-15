@@ -8,7 +8,8 @@ import {lessons,books,byRoot} from './content.js'
 import {char,word,keyResult,start,advance,tick,guided} from './rules.js'
 import {icon} from './icons.js'
 import {stage} from './art.js'
-import {initKeyboard,render,$,keys} from './view.js'
+import {render,$} from './view.js'
+import {initKeyboard,keys} from './keyboard.js'
 import {duel} from './duel.js'
 
 const modal=$('#modal'),page=$('#page')
@@ -158,7 +159,7 @@ function activate(action){
 }
 function help(){
   popup(icon('help')+'玩法說明',`<h3>睇字形，搵字根</h3><p>「明」拆做左邊「日」同右邊「月」，順序撳 A、B 就打到。用畫面鍵盤，或者用電腦鍵盤直接打英文字母。唔使撳空格揀字。</p>
-    <p>打錯可以即刻再試。退格鍵可以刪走上一碼。喺主選單用方向鍵揀模式，撳 Enter 確定，或者直接撳選項。玩緊嗰陣撳左上角遊戲名就可以返主選單。</p>
+    <p>打錯可以即刻再試。退格鍵可以刪走上一碼。手機上可以按住字根，滑到啱嘅鍵先放手。撳 ABC 可以改用手機嘅英文鍵盤，撳「字根鍵盤」就切返嚟。喺主選單用方向鍵揀模式，撳 Enter 確定，或者直接撳選項。玩緊嗰陣撳左上角遊戲名就可以返主選單。</p>
     <h3>點樣過關？</h3>
     <p>練功館冇限時。小晴會先示範一次。撳「開始練習」、Enter 或者直接打第一個碼就可以試。撳右上角「小晴」可以再睇一次。撳方向鍵行近書架、卷軸、木人樁或者獅頭，再撳 Enter。用手機直接點選練習位置。撳「拆字筆記」逐步睇點樣取碼。有底線嘅詞語可以撳入去睇解釋。喺筆記同字根表都可以打開「詞彙表」查字。每課後段會收起提示。</p><p>闖關打啱一個字就出招，打完詞句就擊退小怪。阿朗會自動跑同轉線。綠條用完會扣一顆心，打啱字可以拖慢敵人進攻。紅條係首領體力。閘門落鎖後，打完三輪，三盞燈轉綠就會開閘。無盡模式嘅綠條限時固定。</p>
     <p>詩文會自動跳過標點。天下太平用房號同朋友一齊打同一篇，先完成嘅人就贏。連線期間唔會暫停。</p>
@@ -327,6 +328,7 @@ $('#hint').onclick=()=>{
 window.addEventListener('keydown',e=>{
   if(modal.open||e.repeat||e.altKey||e.ctrlKey||e.metaKey)return
   if(s.mode==='title')return mainMenu.keydown(e)
+  if(e.target.id==='phoneCode')return
   if(s.teaching&&e.key==='Enter'&&!document.activeElement?.matches('button')){
     e.preventDefault();beginExercise();return
   }
@@ -384,4 +386,4 @@ $("#pause").innerHTML=icon("pause")
 $("#hint").setAttribute("aria-label","字根提示")
 $("#reference").setAttribute("aria-label","倉頡字根表")
 sound()
-initKeyboard(input)
+initKeyboard(input,()=>s.merged?'':s.prefix)
