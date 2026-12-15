@@ -8,7 +8,7 @@ import {char} from './rules.js'
 // A demonstration is separate from the exercise. Keep the student's own
 // character, partial code and progress untouched while the teacher is on stage.
 const talks=[
-  ['明','今日我哋用日同月砌個「明」字。','日喺左邊，月喺右邊。先搵日嘅 A 掣，再搵月嘅 B 掣。'],
+  ['明','今日我哋用日同月砌個「明」字。','左邊日，右邊月。撳 A、B，再撳空白鍵出字。'],
   ['白','今堂學認一撇。睇吓「白」字頂。','呢一撇同「竹」頂嗰撇一樣，用竹 H。下面個日就用 A。'],
   ['朋','今堂記住日、月、金、木、水、火、土。','由 A 排到 G，一個字根一粒掣。「朋」有兩個月，撳兩次 B。'],
   ['太','由竹 H 到弓 N，呢組字根幫你認筆畫。','先認竹字頭嘅撇。再睇「太」，大字下面嗰點就用戈 I。'],

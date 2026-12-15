@@ -24,10 +24,14 @@ export function initKeyboard(input,prefix){
     board.append(row)
   }
   const bottom=board.lastElementChild
-  bottom.insertAdjacentHTML('afterbegin',`<button class="sideKey" id="usePhone" aria-label="用手機英文鍵盤"><span>ABC</span></button>`)
   bottom.insertAdjacentHTML('beforeend',`<button class="sideKey" data-key="Backspace" aria-label="刪除上一碼"><span>${icon('erase')}</span></button>`)
   bottom.lastElementChild.onclick=()=>input('Backspace')
-  touchTyping(board,input)
+  document.querySelector('#usePhone').innerHTML=icon('globe')
+  document.querySelector('#space').onclick=()=>input(' ')
+  document.querySelector('#letters').onclick=e=>{
+    e.currentTarget.ariaPressed=String(!board.classList.toggle('rootsOnly'))
+  }
+  touchTyping(document.querySelector('#console'),input)
   phoneTyping(input,prefix)
 }
 
@@ -39,16 +43,16 @@ function touchTyping(board,input){
     const end=e.type==='touchend'||e.type==='touchcancel'
     for(const t of e.changedTouches){
       if(e.type==='touchstart'){
-        if(!t.target.closest('[data-key]'))continue
+        if(!e.cancelable||!t.target.closest('[data-key]'))continue
         e.preventDefault()
       }else if(!fingers.has(t.identifier))continue
-      const key=document.elementFromPoint(t.clientX,t.clientY)?.closest('#keyboard [data-key]')
+      const key=document.elementFromPoint(t.clientX,t.clientY)?.closest('#console [data-key]')
       const previous=fingers.get(t.identifier)
       if(end)fingers.delete(t.identifier)
       else fingers.set(t.identifier,key)
       if(previous&&![...fingers.values()].includes(previous))previous.classList.remove('touching')
       if(!end)key?.classList.add('touching')
-      if(e.type==='touchend'&&key)input(key.dataset.key)
+      if(e.type==='touchend'&&key)input(key.dataset.key==='Space'?' ':key.dataset.key)
     }
   }
   for(const type of ['touchstart','touchmove','touchend','touchcancel'])
@@ -65,29 +69,75 @@ function phoneTyping(input,prefix){
     app.style.setProperty('--visible-height',(viewport?.height??innerHeight)+'px')
     app.style.setProperty('--visible-top',(viewport?.offsetTop??0)+'px')
   }
+  let composing=false, pending=0
+  function sync(){
+    field.value=prefix()
+    field.setSelectionRange(field.value.length,field.value.length)
+  }
+  function accept(key){
+    input(key)
+    if(document.activeElement===field)sync()
+  }
   document.querySelector('#usePhone').onclick=()=>{
     app.classList.add('usingPhone')
-    field.placeholder='用英文鍵盤打倉頡碼'
-    field.value=prefix()
     field.focus({preventScroll:true})
+    sync()
     fit()
   }
   document.querySelector('#useRoots').onclick=()=>field.blur()
-  field.onblur=()=>app.classList.remove('usingPhone')
+  const space=document.querySelector('#phoneSpace')
+  // WebKit can blur an input before firing click on the adjacent button.
+  for(const button of [space,document.querySelector('#power')]){
+    button.addEventListener('mousedown',e=>e.preventDefault())
+    button.addEventListener('touchstart',e=>{
+      if(e.cancelable&&document.activeElement===field)e.preventDefault()
+    },{passive:false})
+    button.addEventListener('touchend',e=>{
+      if(document.activeElement!==field||!e.cancelable)return
+      e.preventDefault()
+      const t=e.changedTouches[0]
+      if(button.contains(document.elementFromPoint(t.clientX,t.clientY)))button.click()
+    },{passive:false})
+  }
+  space.onclick=()=>{if(!composing)accept(' ')}
+  field.onblur=()=>{
+    composing=false
+    cancelAnimationFrame(pending)
+    app.classList.remove('usingPhone')
+  }
   viewport?.addEventListener('resize',fit)
   viewport?.addEventListener('scroll',fit)
   field.onkeydown=e=>{
-    if(e.isComposing)return
+    if(composing||e.isComposing||e.keyCode===229)return
     if(e.key==='Enter'||e.key==='Escape')field.blur()
+    if(e.key===' '||e.key==='Backspace'){
+      e.preventDefault()
+      if(!e.repeat)accept(e.key)
+    }
   }
+
+  // iOS may send only an input event, or finish composition before/after it.
+  // Never rewrite the marked text while the IME owns it.
+  function consume(text){
+    if(document.activeElement!==field)return
+    if(/^[a-z]$/i.test(text))accept(text.toUpperCase())
+    else if(/^[ \u00a0\u3000]$/.test(text))accept(' ')
+    else if(/^\p{Script=Han}$/u.test(text))accept(text)
+    else sync()
+  }
+  field.addEventListener('compositionstart',()=>{composing=true})
+  field.addEventListener('compositionend',e=>{
+    composing=false
+    cancelAnimationFrame(pending)
+    pending=requestAnimationFrame(()=>consume(e.data||field.value.slice(prefix().length)))
+  })
   field.oninput=e=>{
-    if(e.isComposing)return
-    if(e.inputType==='deleteContentBackward')input('Backspace')
-    else if(e.inputType==='insertText'&&/^[a-z]$/i.test(e.data))input(e.data.toUpperCase())
-    field.value=prefix()
-  }
-  field.oncompositionend=()=>{
-    field.value=prefix()
-    field.placeholder='請切換到英文鍵盤'
+    if(composing||e.isComposing)return
+    cancelAnimationFrame(pending)
+    if(e.inputType?.startsWith('delete'))return accept('Backspace')
+    if(e.inputType==='insertFromPaste'||e.inputType==='insertFromDrop')return sync()
+    const previous=prefix()
+    const delta=field.value.startsWith(previous)?field.value.slice(previous.length):field.value
+    consume(e.data?.length===1?e.data:delta)
   }
 }

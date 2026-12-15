@@ -52,18 +52,26 @@
   <section id="lesson"></section>
   <section id="challenge"></section>
   <div id="stations"></div><div id="labels"></div>
+  <div id="moveName" aria-hidden="true"></div>
   <div id="burst" aria-hidden="true"></div>
 </section>
 <section id="console" aria-label="倉頡鍵盤">
   <div id="guide">
     <button id="reference" title="倉頡字根表"></button>
-    <div id="tip" role="status"></div>
+    <div id="tipBar">
+      <div id="tip" role="status"></div>
+      <button id="power" aria-keyshortcuts="Enter" hidden><strong></strong><i></i></button>
+    </div>
     <button id="hint">字根提示</button>
   </div>
   <div id="keyboard"></div>
+  <button id="usePhone" aria-label="用手機鍵盤" title="用手機鍵盤"></button>
+  <button id="space" data-key="Space" aria-label="空白鍵出字" aria-keyshortcuts="Space"><span>空白</span></button>
+  <button id="letters" aria-label="顯示英文字母" aria-pressed="true">A</button>
   <div id="phoneKeys">
-    <input id="phoneCode" type="text" inputmode="text" lang="en" autocapitalize="off" autocorrect="off"
-      autocomplete="off" spellcheck="false" enterkeyhint="done" aria-label="用手機英文鍵盤輸入倉頡碼" placeholder="用英文鍵盤打倉頡碼">
+    <input id="phoneCode" type="text" inputmode="text" autocapitalize="off" autocorrect="off"
+      autocomplete="off" spellcheck="false" enterkeyhint="done" aria-label="用手機鍵盤輸入倉頡碼或中文字" placeholder="倉頡碼或中文字">
+    <button id="phoneSpace" aria-label="空白鍵出字">空白</button>
     <button id="useRoots">字根鍵盤</button>
   </div>
 </section>

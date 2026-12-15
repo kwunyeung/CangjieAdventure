@@ -1,3 +1,5 @@
+import {attack,summonLion} from './effects.js'
+import {moves} from './moves.js'
 import {hallCamera} from './hall.js'
 import {gate} from './gate.js'
 import {scenery,foreground} from './scroll.js'
@@ -18,7 +20,7 @@ export function stage(){
   const ctx=canvas.getContext('2d')
   const reduced=matchMedia('(prefers-reduced-motion: reduce)')
   const actors=[]
-  let W,H,gateAt=null,t=0,enter=0,last=0,hit=-5,hurt=-5,shot,light,nextLight=0,scene='cafe'
+  let W,H,gateAt=null,t=0,enter=0,last=0,hit=-5,hurt=-5,summonAt=-5,shot,light,nextLight=0,scene='cafe'
   const motes=Array.from({length:42},()=>[Math.random(),Math.random(),Math.random()])
   if(!reduced.matches)import('./lighting.js').then(m=>{light=m.lighting(document.querySelector('#light'),sheet)}).catch(()=>{})
   function resize(){
@@ -79,7 +81,7 @@ export function stage(){
     const story=s.mode==='story',night=s.night,learn=s.mode==='learn'
     const move=!reduced.matches
     const time=move?t:0
-    const age=t-hit
+    const age=t-hit,tier=shot?.tier||1
     const danger=pressure(s)
     const leader=boss(s),forward=story&&s.forward
     const impact=shot&&age>.18&&age<.6
@@ -114,7 +116,21 @@ export function stage(){
       bg.style.backgroundPosition='50% 56%'
       road(ctx,W,H,scene==='night',move?(s.distance||0)*1.55:0)
     }else if(story)foreground(ctx,s,W,H)
-    if(!story&&!learn){document.querySelector('#light').hidden=true;return}
+    if(!story&&!learn){
+      document.querySelector('#light').hidden=true
+      if(s.mode==='duel'){
+        const h=Math.min(W*.16,H*.22)
+        const x=W*(W<700?.43:.30),y=H*.95
+        const dx=move?Math.sin(clamp(age/.4)*Math.PI)*h*.25:0
+        actor(age<.31?3:0,x+dx,y,h)
+        if(move&&shot){
+          attack(ctx,tier,age,x+h*.3,y-h*.53,W*.8,H*.86,h)
+          sparks(W*.8,H*.86,h*.86,(age-.18)/.42,moves[tier].color)
+        }
+        if(move)summonLion(ctx,t-summonAt,W,H)
+      }
+      return
+    }
     if(leader&&!night){
       if(gateAt===null)gateAt=t
       gate(ctx,W,H,s,move?(cleared?age:t-gateAt):1)
@@ -131,18 +147,23 @@ export function stage(){
       ctx.beginPath();ctx.arc(x,y,z*1.8+.55,0,TAU);ctx.fill()
     }
     const punch=age<.3,stun=t-hurt<.46
-    const leap=move?Math.sin(clamp(age/.32)*Math.PI)*size*.19:0
-    const hx=px+(forward?0:leap)-(stun?size*.13:0),hy=py+(!move?0:story&&!leader?Math.abs(Math.sin(time*11))*(-.037*size):Math.sin(time*3)*2)
+    const swing=move?Math.sin(clamp(age/.34)*Math.PI):0
+    const leap=swing*size*[0,.19,.28,.36,.52,.27,.54][tier]
+    const rise=move?4*clamp(age/.42)*(1-clamp(age/.42))*size*[0,0,.045,.21,.09,.37,.21][tier]:0
+    const hx=px+(forward?0:leap)-(stun?size*.13:0),hy=py-rise+(!move?0:story&&!leader?Math.abs(Math.sin(time*11))*(-.037*size):Math.sin(time*3)*2)
     glow(px,py,size*.62,'44,13,15',.8,.16)
     if(charge||punch)glow(hx,hy-size*.5,size*.92,'57,252,239',.84)
     const frame=stun?0:punch?3:(hall?.walking||story&&!leader||escape>0)&&move?1+Math.floor(t*9)%2:0
-    if(punch&&move&&story&&!forward)actor(3,hx-size*.19,hy,size,0,.22)
+    if(punch&&move&&story&&!forward){
+      for(let i=1;i<=Math.ceil(tier/2);i++)
+        actor(i===1?3:2,hx-size*.14*i,hy+rise*.23*i,size,0,.32/i)
+    }
     if(forward)runner(ctx,hx,hy-leap*.48,size,time,punch,stun,move&&(!leader||escape>0))
     else if(hall&&hall.facing===-1){
       ctx.save();ctx.translate(hx*2,0);ctx.scale(-1,1)
       actor(frame,hx,hy,size,0,.999)
       ctx.restore()
-    }else actor(frame,hx,hy,size,stun?-.21:0,1,stun?1.72:1)
+    }else actor(frame,hx,hy,size,stun?-.21:swing*[0,0,.08,-.21,.14,-.29,.15][tier],1,stun?1.72:1)
     if(story&&!(cleared&&age>=.6)){
       const count=s.wave?.group||1
       for(let i=count-1;i>=0;i--){
@@ -150,7 +171,7 @@ export function stage(){
         const lift=move?Math.max(0,Math.sin(t*4+i))**3*size*.11:0
         const struck=!i&&impact, retreat=struck&&shot.clear
         const fraction=clamp((age-.18)/.42)
-        const offset=struck?size*(retreat?fraction*1.5:.28*Math.sin(fraction*Math.PI)):0
+        const offset=struck?size*(retreat?fraction*1.5:(.2+.075*tier)*Math.sin(fraction*Math.PI)):0
         const exit=retreat?fraction:0
         const targetX=x+offset*(forward?-lane:1)
         const targetY=enemyY-lift-size*.62*Math.sin(exit*Math.PI)
@@ -197,6 +218,8 @@ export function stage(){
       ctx.beginPath();ctx.arc(bx,by,ball*.76,time*8,time*8+4.3);ctx.stroke()
       ctx.restore()
     }
+    if(shot&&move)attack(ctx,tier,age,handX,handY,destX,destY,size)
+    if(story&&move)summonLion(ctx,t-summonAt,W,H)
     const f=clamp(age/.18)
     const x=handX+(destX-handX)*f,y=handY+(destY-handY)*f
     if(charge||travel){
@@ -204,22 +227,16 @@ export function stage(){
       const r=size*(travel?.43:.27+.04*s.prefix.length)
       ctx.save()
       ctx.globalCompositeOperation='lighter'
-      if(travel){
-        const tail=ctx.createLinearGradient(handX,handY,x,y)
-        tail.addColorStop(0,'#10ffd900');tail.addColorStop(1,'#9fffff')
-        ctx.strokeStyle=tail;ctx.lineWidth=size*.13
-        ctx.beginPath();ctx.moveTo(handX,handY);ctx.lineTo(x,y);ctx.stroke()
-      }
       glow(cx,cy,r,'0,246,224',.96);glow(cx,cy,r*.5,'220,255,255',.98)
       ctx.restore()
     }
-    if(impact&&move)sparks(x,y,size*.97,(age-.18)/.42,learn?'#ffbf30':'#41ffec')
+    if(impact&&move)sparks(x,y,size*.97,(age-.18)/.42,moves[tier].color)
     if(stun)glow(px,py-size*.5,size,'255,42,66',.64)
     if(hall)document.querySelector('#light').hidden=true
     if(!hall&&light&&now>nextLight){
       const base=learn&&!travel&&!impact
       try {light({W,H,time,x:base?W*.5:shot?x:handX,y:base?H*.86:shot?y:handY,
-        r:base?radius*.68:impact?size*(.2+age):size*.24,
+        r:base?radius*.68:impact?size*(.2+age):size*.24,accent:shot?moves[tier].color:null,
         power:impact||travel||charge?1:0,learn,travel,flash:travel||impact,actors,night})} catch {
         light=null
         document.querySelector('#light').hidden=true
@@ -230,8 +247,9 @@ export function stage(){
   }
   return {
     enter(){enter=t;shot=null;hit=-5},
-    scene(name){gateAt=null;enter=0;scene=name;bg.replaceChildren();bg.style.transform="none";resize();bg.style.backgroundImage='url(./'+name+'.jpg)';hit=hurt=-5;shot=null;t=0},
-    hit(clear){hit=t;shot={clear}},
+    scene(name){summonAt=-5;gateAt=null;enter=0;scene=name;bg.replaceChildren();bg.style.transform="none";resize();bg.style.backgroundImage='url(./'+name+'.jpg)';hit=hurt=-5;shot=null;t=0},
+    hit(clear,tier){hit=t;shot={clear,tier}},
+    summon(){summonAt=t},
     hurt(){hurt=t},
     draw
   }

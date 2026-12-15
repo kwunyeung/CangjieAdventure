@@ -6,7 +6,9 @@ import {books,lessons,byKey} from './content.js'
 import {chapter,boss,health,deadline} from './campaign.js'
 import {note,splitParts,diagram} from './notebook.js'
 import {icon} from './icons.js'
-import {char,word,targetCode,isMasked,guided,stages} from './rules.js'
+import {char,word,targetCode,isMasked,guided,stages,readyToCommit} from './rules.js'
+import {fullPower,hasPower} from './moves.js'
+import {codes} from './codes.js'
 import {keys} from './keyboard.js'
 export const $=sel=>document.querySelector(sel)
 
@@ -76,9 +78,11 @@ function progress(value,max){
 }
 function explain(s,key){
   const c=char(s)
-  const next=`「${byKey(key)}」<kbd>${key}</kbd>`
   if(s.merged)return `<b>${c}</b>　打啱喇！`
+  if(readyToCommit(s))return `<b class="candidate">${c}</b>　撳 <kbd>空白</kbd> 出字`
+  const next=`「${byKey(key)}」<kbd>${key}</kbd>`
   if(s.miss){
+    if(s.wrongKey===' ')return `未打齊碼，跟住撳${next}`
     const part=cues[c]?.[s.prefix.length]
     if(s.mode==='learn'&&part&&part!==byKey(key))
       return `「${c}」入面嘅「${part}」用${next}，再試吓！`
@@ -89,6 +93,7 @@ function explain(s,key){
     if(c==='日'&&s.index===0)return '日頭嘅「日」，撳 <kbd>A</kbd> 試吓！'
     return `「${c}」${s.prefix?'跟住':'先'}撳${next}`
   }
+  if(s.mode==='duel'&&s.boost&&guided(s))return word(s).slice(s.index,s.index+s.boost).split('').map(letter=>`${letter} <kbd>${codes[letter][0]}</kbd>`).join(' ')
   if(isMasked(s))return '記唔記得呢個字？需要時可以揭提示。'
   if(guided(s))return `「${c}」下一個字根係${next}`
   const chain=s.combo>1?`<b>${s.combo} 連擊</b>　`:''
@@ -97,8 +102,19 @@ function explain(s,key){
 }
 export function render(s){
   const {mode,id,index,task}=s
-  const phone=$('#phoneCode')
-  if(document.activeElement===phone)phone.value=s.merged?'':s.prefix
+  const ready=readyToCommit(s)
+  $('#space').classList.toggle('target',ready)
+  $('#phoneSpace').classList.toggle('target',ready)
+  const gauge=$('#power')
+  gauge.hidden=!hasPower(s)
+  if(!gauge.hidden){
+    const full=s.power===fullPower
+    gauge.disabled=!full
+    gauge.classList.toggle('active',!!s.boost)
+    gauge.ariaLabel=full?'出必殺技醒獅破陣':s.boost?'必殺技仲有 '+s.boost+' 字':'能量 '+s.power+' / '+fullPower
+    gauge.querySelector('strong').textContent=full?'必殺 ↵':s.boost?'醒獅 × '+s.boost:'能量 '+s.power+'/'+fullPower
+    gauge.querySelector('i').style.setProperty('--fill',100*(s.boost?s.boost/3:s.power/fullPower)+'%')
+  }
   const name=mode==='learn'?lessons[id].title:mode==='story'?chapter(s).title:books[id].title
   const label=mode==='learn'?`第 ${id+1} 課`:mode==='story'?(s.night?'無盡':'第 '+(id+1)+' 關'):mode==='read'?books[id].author:'對戰'
   $('#selectMode').innerHTML=`${icon(mode)}<small>${label}</small><i></i>${name}${icon('down')}`
@@ -125,14 +141,14 @@ export function render(s){
   $('#world').dataset.perspective=mode==='story'?(s.forward?'run':'side'):''
   $('#world').classList.toggle('boss',boss(s))
   $('#lesson').innerHTML=mode==='learn'&&!s.teaching?tablet(s):''
-  if(s.hall)$('#lesson').insertAdjacentHTML('beforeend',`<button id="firstLesson" class="firstMove" aria-label="睇小晴示範第一課">${sunny()}<span>小晴教你拆字<br>撳 A 打「日」</span></button>`)
+  if(s.hall)$('#lesson').insertAdjacentHTML('beforeend',`<button id="firstLesson" class="firstMove" aria-label="睇小晴示範第一課">${sunny()}<span>小晴教你拆字<br>撳 A 再撳空白鍵</span></button>`)
   $('#challenge').innerHTML=activity(s)
-  const key=targetCode(s)[s.prefix.length]
+  const key=ready?undefined:targetCode(s)[s.prefix.length]
   $('#tip').innerHTML=s.hall?'點選位置，或用方向鍵行近再撳 Enter':explain(s,key)
   if(s.drill)$('#tip').innerHTML='<b>'+s.combo+' 連擊</b>　'+$('#tip').innerHTML
   if(s.teaching)$('#tip').innerHTML=s.replaying?'繼續打「'+char(s)+'」':
     guided(s)?'撳 <kbd>'+key+'</kbd> 開始打「'+char(s)+'」':'第一題係「'+char(s)+'」，準備好就開始！'
-  $('#tip').classList.toggle('error',!s.teaching&&s.miss)
+  $('#tip').classList.toggle('error',!s.teaching&&!ready&&s.miss)
   $('#hint').innerHTML=icon('hint')+'<span>'+(guided(s)?'收起提示':'字根提示')+'</span>'
   $('#hint').setAttribute('aria-pressed',guided(s))
   $('#hint').ariaLabel=guided(s)?'收起提示':'字根提示'

@@ -128,6 +128,8 @@ test('scenery scrolls across encounters, freezes at the gate and all three round
       }else assert(s.distance>x)
       const previous=locked&&health(s)[0]
       for(const key of targetCode(s))keyResult(s,key)
+      if(locked)assert.equal(health(s)[0],previous)
+      assert.equal(keyResult(s,' '),'hit')
       if(locked){
         assert.equal(health(s)[0],previous-1)
         if(s.index===s.text.length-1)lights++

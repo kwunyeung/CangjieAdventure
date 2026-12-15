@@ -5,8 +5,9 @@ import {travel} from './scroll.js'
 import {chapters,boss,chapter,deadline,pressure,retryBoss,phase} from './campaign.js'
 import {notebook,rootChart,bindGlossary} from './notebook.js'
 import {lessons,books,byRoot} from './content.js'
-import {char,word,keyResult,start,advance,tick,guided} from './rules.js'
+import {char,word,keyResult,start,advance,tick,guided,readyToCommit} from './rules.js'
 import {icon} from './icons.js'
+import {moves,unleash} from './moves.js'
 import {stage} from './art.js'
 import {render,$} from './view.js'
 import {initKeyboard,keys} from './keyboard.js'
@@ -78,7 +79,7 @@ function launchChapter(id){
   const c=chapters[id]
   popup('第 '+(id+1)+' 關　'+c.title,`<div class="chapterScene" style="background-image:linear-gradient(transparent 50%,#041124),url(./${c.scene}.jpg)"><b>${c.place}</b></div>
     <h3>${c.speaker}</h3><p>「${c.intro}」</p>
-    <p class="mission">${c.mission}</p><div class="actions">${button('go-'+id,'橫向闖關',true)}${c.view==='run'?button('run-'+id,'向前跑'):''}${button('map','揀關')}</div>`,s.over)
+    <p class="mission">${c.mission}</p><p>每個字撳空白鍵出招。連續打啱儲滿五格，撳「必殺」或 Enter 令敵人停低三個字。</p><div class="actions">${button('go-'+id,'橫向闖關',true)}${c.view==='run'?button('run-'+id,'向前跑'):''}${button('map','揀關')}</div>`,s.over)
 }
 function startGame(mode,id=0,recall=false,options={}){
   hide()
@@ -113,7 +114,7 @@ function startGame(mode,id=0,recall=false,options={}){
   s.teaching=mode==='learn'&&!s.hall&&!options.fromWelcome
   hold=0
   $('#world').dataset.mode=mode
-  $('#labels').innerHTML=$('#burst').innerHTML=''
+  $('#labels').innerHTML=$('#burst').innerHTML=$('#moveName').textContent=''
   for(const b of document.querySelectorAll('nav button'))b.toggleAttribute('aria-current',b.dataset.nav===mode)
   $('#pause').disabled=mode==='duel'
   $('#pause').title=mode==='duel'?'連線對戰期間唔可以暫停':'暫停'
@@ -158,9 +159,13 @@ function activate(action){
   startGame('learn')
 }
 function help(){
-  popup(icon('help')+'玩法說明',`<h3>睇字形，搵字根</h3><p>「明」拆做左邊「日」同右邊「月」，順序撳 A、B 就打到。用畫面鍵盤，或者用電腦鍵盤直接打英文字母。唔使撳空格揀字。</p>
-    <p>打錯可以即刻再試。退格鍵可以刪走上一碼。手機上可以按住字根，滑到啱嘅鍵先放手。撳 ABC 可以改用手機嘅英文鍵盤，撳「字根鍵盤」就切返嚟。喺主選單用方向鍵揀模式，撳 Enter 確定，或者直接撳選項。玩緊嗰陣撳左上角遊戲名就可以返主選單。</p>
+  popup(icon('help')+'玩法說明',`<h3>睇字形，搵字根</h3><p>「明」拆做左邊「日」同右邊「月」，先撳 A，再撳 B。見到候選字「明」，撳空白鍵就出字。每個字都要用空白鍵確認，先會計分同出招。</p>
+    <p>打錯可以即刻再試。退格鍵可以刪走上一碼。手機上可以按住字根，滑到啱嘅鍵先放手。撳空白鍵旁邊嘅 A 可以顯示或收起英文字母。撳地球掣可以用手機鍵盤打英文字母，或者用倉頡輸入一個中文字，再撳空白鍵確認。撳「字根鍵盤」就切返嚟。喺主選單用方向鍵揀模式，撳 Enter 確定，或者直接撳選項。玩緊嗰陣撳左上角遊戲名就可以返主選單。</p>
     <h3>點樣過關？</h3>
+    <h3>阿朗有咩招式？</h3>
+    <p>由一碼到五碼，依次出流光拳、雙龍掌、旋風拳、雷霆拳同流星拳。碼愈多，逼近緊嘅敵人就退得愈遠。</p>
+    <p>香港闖關同天下太平每個字一次打啱就儲氣。一兩碼儲一格，三四碼儲兩格，五碼儲三格。未儲滿打錯會散氣。五格全滿，撳「必殺」或者 Enter 出「醒獅破陣」！</p>
+    <p>之後三個字會亮起字根提示。闖關時敵人會退後再停低，對戰時會預先顯示下面幾個字嘅倉頡碼。每個字仍然要自己打。</p>
     <p>練功館冇限時。小晴會先示範一次。撳「開始練習」、Enter 或者直接打第一個碼就可以試。撳右上角「小晴」可以再睇一次。撳方向鍵行近書架、卷軸、木人樁或者獅頭，再撳 Enter。用手機直接點選練習位置。撳「拆字筆記」逐步睇點樣取碼。有底線嘅詞語可以撳入去睇解釋。喺筆記同字根表都可以打開「詞彙表」查字。每課後段會收起提示。</p><p>闖關打啱一個字就出招，打完詞句就擊退小怪。阿朗會自動跑同轉線。綠條用完會扣一顆心，打啱字可以拖慢敵人進攻。紅條係首領體力。閘門落鎖後，打完三輪，三盞燈轉綠就會開閘。無盡模式嘅綠條限時固定。</p>
     <p>詩文會自動跳過標點。天下太平用房號同朋友一齊打同一篇，先完成嘅人就贏。連線期間唔會暫停。</p>
     <p><a href="./credits.txt" target="_blank" rel="noopener">教材及授權</a>　<a href="./three-license.txt" target="_blank" rel="noopener">Three.js</a></p>${button('close','明白喇',true)}`)
@@ -250,11 +255,28 @@ function nextChar(){
   if(newSection(s))s.teaching=true
   render(s)
 }
+function announce(tier){
+  const el=$('#moveName')
+  el.style.color=moves[tier].color
+  const badge=document.createElement('b')
+  badge.textContent=moves[tier].name+(s.combo>1?'  ×'+s.combo:'')
+  el.replaceChildren(badge)
+}
+function special(){
+  if(modal.open||s.mode==='duel'&&!online.ready()||!unleash(s))return
+  art.summon()
+  announce(6)
+  chime([330,494,659,784,988])
+  render(s)
+}
+$('#power').onclick=special
+$('#power').onpointerdown=e=>e.preventDefault()
 function input(key){
   if(s.mode==='title'||modal.open||s.over)return
+  if(key===' '&&(!s.prefix||s.merged))return
   if(s.hall){
     if(key==='Backspace')return
-    const welcomed=!s.hall.explored&&key==='A'
+    const welcomed=!s.hall.explored&&(key==='A'||key==='日')
     startGame('learn',0,false,{fromWelcome:welcomed})
     if(!welcomed)return
   }
@@ -270,11 +292,12 @@ function input(key){
   }
   const outcome=keyResult(s,key)
   if(!outcome)return
-  const b=keys.get(key)
+  const b=key===' '?$('#space'):keys.get(key)
   if(b){
     b.classList.add(outcome==='wrong'?'wrong':'press')
     setTimeout(()=>b.classList.remove('wrong','press'),150)
   }
+  if(outcome==='incomplete')s.wrongKey=' '
   if(outcome==='wrong'){
     s.wrongKey=key
     if(s.mode==='learn')storage.set('missed',[...new Set((storage.get('missed')||'')+char(s))].join(''))
@@ -282,17 +305,19 @@ function input(key){
     const el=s.mode==='learn'?$('#lesson'):$('#challenge')
     el.classList.add('shake');setTimeout(()=>el.classList.remove('shake'),220)
   }
+  if(outcome==='ready')chime([587])
   if(outcome==='charge')chime([392+s.prefix.length*65])
   if(outcome==='hit'){
     if(s.mode==='learn'&&s.review&&!s.missed.includes(char(s)))storage.set('missed',(storage.get('missed')||'').replace(char(s),''))
     chime([523,784])
+    art.hit(s.index===word(s).length-1&&(!boss(s)||s.night||phase(s)===chapter(s).phases.length-1),s.move)
+    if(s.mode==='story'||s.mode==='duel'||s.drill)announce(s.move)
     if(s.mode==='duel')return online.submit(s.prefix)
-    art.hit(s.index===word(s).length-1&&(!boss(s)||s.night||phase(s)===chapter(s).phases.length-1))
     if(boss(s)&&!s.night&&s.index===s.text.length-1)chime(phase(s)===2?[659,784,988,1318]:[659,988])
     if(s.mode==='story'){
       const reward=document.createElement('div')
       reward.className='reward'
-      reward.textContent=s.combo>1?s.combo+' 連擊':char(s)+'！'
+      reward.textContent=char(s)+'！'
       $('#burst .reward')?.remove()
       $('#burst').append(reward)
       setTimeout(()=>reward.remove(),850)
@@ -323,12 +348,18 @@ $('#hint').onclick=()=>{
   }else s.hint=!guided(s)
   s.miss=false
   render(s)
-  if(s.hint&&s.mode==='learn'&&!$('#lesson .slots')&&byRoot(char(s)))$('#tip').innerHTML=`「${char(s)}」嘅字根就係佢自己，撳 <kbd>${byRoot(char(s))}</kbd>`
+  if(!readyToCommit(s)&&s.hint&&s.mode==='learn'&&!$('#lesson .slots')&&byRoot(char(s)))$('#tip').innerHTML=`「${char(s)}」嘅字根就係佢自己，撳 <kbd>${byRoot(char(s))}</kbd>`
 }
 window.addEventListener('keydown',e=>{
-  if(modal.open||e.repeat||e.altKey||e.ctrlKey||e.metaKey)return
+  if(modal.open||e.altKey||e.ctrlKey||e.metaKey)return
+  if(e.repeat){if(e.key===' '&&e.target.id!=='phoneCode')e.preventDefault();return}
   if(s.mode==='title')return mainMenu.keydown(e)
-  if(e.target.id==='phoneCode')return
+  if(e.target.id==='phoneCode'||e.isComposing)return
+  if(e.key===' '||e.code==='Space'){
+    if(!s.prefix&&e.target.closest('button')&&!e.target.closest('[data-key]'))return
+    e.preventDefault();input(' ');return
+  }
+  if(e.key==='Enter'&&!$('#power').hidden&&!$('#power').disabled){e.preventDefault();special();return}
   if(s.teaching&&e.key==='Enter'&&!document.activeElement?.matches('button')){
     e.preventDefault();beginExercise();return
   }

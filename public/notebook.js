@@ -3,7 +3,7 @@ import {byKey,byRoot,lessons,pieces,shapes} from './content.js'
 import {cues,details,extras,families} from './academy.js'
 import {codes} from './codes.js'
 import {icon} from './icons.js'
-import {char,guided,targetCode} from './rules.js'
+import {char,guided,targetCode,readyToCommit} from './rules.js'
 
 // Chalk diagrams use separate stroke groups so they can light up in input order.
 const strokes={
@@ -51,12 +51,13 @@ function mapCue(shape,k){
 }
 export function note(s){
  const c=char(s), step=s.prefix.length, show=guided(s)||s.merged
+ const ready=readyToCommit(s)
  const k=targetCode(s)[step]
  const shape=cues[c]?.[step]??byKey(k)
- const text=s.merged?'打啱喇！':show?instruction(c):'自己試吓拆「'+c+'」。唔肯定就揭開筆記。'
- const cue=s.merged?`<b>${c}　${s.prefix}</b>`:show?mapCue(shape,k):`<b>${c}　？</b>`
+ const text=s.merged?'打啱喇！':ready?'睇清楚個字，撳空白鍵確認。':show?instruction(c):'自己試吓拆「'+c+'」。唔肯定就揭開筆記。'
+ const cue=s.merged||ready?`<b>${c}　${s.prefix}</b>`:show?mapCue(shape,k):`<b>${c}　？</b>`
  return `<button id="notes" aria-label="拆字筆記" title="睇今課嘅取碼規則">
-    <span class="noteHead">${icon('read')} 拆字筆記 <span>${s.review?'重溫':show&&!s.merged?'第 '+(step+1)+' 碼':'練習'}</span></span>
+    <span class="noteHead">${icon('read')} 拆字筆記 <span>${ready?'等你確認':s.review?'重溫':show&&!s.merged?'第 '+(step+1)+' 碼':'練習'}</span></span>
     <span class="noteMap">${cue}</span>
     <span class="noteText">${text}</span>
     <span class="noteOpen">睇取碼規則 ${icon('down')}</span></button>`

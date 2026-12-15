@@ -34,7 +34,7 @@ export function duel({popup,button,hide,startGame,home,chime}){
   let generation=0
   function menu(){
     const old=session.read()
-    popup(icon('duel')+'天下太平',`<p>兩個人打同一篇，先打完就贏。雙方都可以揭字根提示。</p>
+    popup(icon('duel')+'天下太平',`<p>兩個人打同一篇，先打完就贏。每個字撳空白鍵確認。連續打啱儲滿五格，撳「必殺」或 Enter 可以預先睇三個字嘅倉頡碼。</p>
       <label for="book">房主揀篇章</label>
       <select id="book">${books.map((b,i)=>`<option value="${i}">${b.title} · ${b.plain.length} 字</option>`).join('')}</select>
       ${button('room-create','開房',true)}
@@ -167,7 +167,8 @@ export function duel({popup,button,hide,startGame,home,chime}){
     ready(){return view?.start&&performance.now()>=begin&&!game.merged&&!game.over},
     submit(code){
       queue.push({index:game.index,code,action:'submit'})
-      if(game.index<books[game.id].plain.length-1){advance(game);render(game)}
+      if(game.index<books[game.id].plain.length-1)advance(game)
+      render(game)
       status()
       sync()
     }

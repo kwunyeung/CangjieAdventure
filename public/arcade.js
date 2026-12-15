@@ -78,7 +78,7 @@ export function runner(g,x,y,size,time,punch,stun,move){
 }
 
 export function lion(g,x,y,height,s,time,pressure,flash,exit){
-  const c=chapter(s),accent=c.color
+  const c=s.guardian?{color:'#43e7cd',seal:'朗'}:chapter(s),accent=c.color
   const gold='#ffd264',cream='#fff3c4',dark='#361637'
   const power=s.night?2:phase(s)
   g.save()

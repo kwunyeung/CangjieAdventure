@@ -13,7 +13,9 @@ test('Cangjie keys and alternatives',()=>{
       state.text=c
       let last
       for(const key of code)last=keyResult(state,key)
-      assert.equal(last,'hit',c)
+      assert.equal(last,'ready',c)
+      assert.equal(state.total,0)
+      assert.equal(keyResult(state,' '),'hit',c)
     }
   }
   for(const [char,[,,,,split]] of Object.entries(pieces))assert(split>0&&split<codes[char][0].length)
@@ -28,7 +30,14 @@ test('prefix survives a wrong key, erase and resume',()=>{
   assert.equal(keyResult(s,'Backspace'),'erase')
   assert.equal(s.prefix,'')
   keyResult(s,'A')
-  assert.equal(keyResult(s,'B'),'hit')
+  assert.equal(keyResult(s,' '),'incomplete')
+  assert.equal(keyResult(s,'B'),'ready')
+  assert.equal(keyResult(s,'Backspace'),'erase')
+  assert.equal(s.prefix,'A')
+  assert.equal(keyResult(s,'B'),'ready')
+  assert.equal(keyResult(s,' '),'hit')
+  assert.equal(keyResult(s,' '),undefined)
+  assert.equal(s.total,1)
   advance(s)
   assert.equal(targetCode(s),'D')
 })
@@ -43,6 +52,8 @@ test('finish every lesson, story stage and book',()=>{
         assert(code&&n++<200)
         if(mode==='read'&&state.index===1)assert(isMasked(state))
         for(const k of code)keyResult(state,k)
+        assert(!state.merged)
+        assert.equal(keyResult(state,' '),'hit')
         assert(state.merged)
         advance(state)
       }
@@ -60,6 +71,7 @@ test('endless play advances to groups, bosses, timeout and retry',()=>{
   for(let n=0;n<30;n++){
     while(!s.over&&s.task===n){
       for(const k of targetCode(s))keyResult(s,k)
+      assert.equal(keyResult(s,' '),'hit')
       advance(s)
     }
   }

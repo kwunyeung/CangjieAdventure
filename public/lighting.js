@@ -73,7 +73,7 @@ export function lighting(canvas,sheet){
   let w=0,h=0,dirty=false
   canvas.addEventListener('webglcontextlost',e=>{e.preventDefault();dirty=true})
   canvas.addEventListener('webglcontextrestored',()=>{w=0;dirty=false})
-  return ({W,H,time,x,y,r,power,learn,travel,flash,actors,night})=>{
+  return ({W,H,time,x,y,r,accent,power,learn,travel,flash,actors,night})=>{
     if(dirty)return
     if(w!==W||h!==H){
       w=W;h=H
@@ -82,6 +82,8 @@ export function lighting(canvas,sheet){
       camera.updateProjectionMatrix()
     }
     canvas.hidden=false
+    if(accent)lamp.color.set(accent)
+    else lamp.color.copy(learn?sun:cyan)
     group.visible=!!(learn||power)
     relief.forEach((mesh,i)=>{
       const a=actors[i]
@@ -95,7 +97,7 @@ export function lighting(canvas,sheet){
       mesh.scale.set(width,height,1)
       if(power){
         u.source.value.set((x-left)/width,(bottom-y)/height,.24)
-        u.tint.value.set(.25,1.55,1.8)
+        u.tint.value.set(lamp.color.r,lamp.color.g,lamp.color.b).multiplyScalar(1.8)
       }else{
         u.source.value.set(i?-.25:1.25,.87,.2)
         if(night)u.tint.value.set(i?1.6:.2,i?.3:1.05,1.7)
@@ -106,7 +108,6 @@ export function lighting(canvas,sheet){
     group.position.set(x,h-y,0)
     group.scale.setScalar(r)
     group.rotation.set(ground?1.36:time*.8,travel?1.1:0,time*(ground?.55:3))
-    lamp.color.copy(learn?sun:cyan)
     lamp.position.set(x+r*.34,h-y+r*.7,r*.9)
     lamp.intensity=7*r**1.65
     gem.color.copy(lamp.color)

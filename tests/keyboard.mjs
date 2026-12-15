@@ -15,13 +15,32 @@ try{
   await page.tap('[data-play=learn]')
   const key=k=>page.locator('[data-key="'+k+'"]')
   const setSize=(width,height)=>page.setViewportSize({width,height})
-  for(const [width,height] of [[320,568],[375,667],[393,659],[430,932],[844,390],[390,844]]){
+  for(const [width,height] of [[393,852],[320,568],[375,667],[393,659],[430,932],[844,390],[390,844]]){
     await setSize(width,height)
     const box=await page.locator('#keyboard').boundingBox()
     const a=await key('A').boundingBox()
     const z=await key('Z').boundingBox()
     assert.ok(Math.abs(a.x+a.width/2-box.x-box.width*.10)<1)
-    assert.ok(Math.abs(z.x+z.width/2-box.x-box.width*.20)<1)
+    assert.ok(Math.abs(z.x+z.width/2-box.x-box.width*(width<height?.135:.20))<1)
+    if(width===393&&height===852){
+      // Key centres in the supplied 1179 × 987 crop, measured from its lower edge.
+      const rows=[
+        ['QWERTYUIOP',[68.5,184,300,416,532,647.5,763,879,995,1111],223.5],
+        ['ASDFGHJKL',[126,242,358,474,589.5,705,821,937,1053],385.5],
+        ['ZXCVBNM',[167,283,398.5,514,630,746,862],547.5],
+        [['Backspace'],[1093.5],547.5],[['Space'],[575],709.5]
+      ]
+      for(const [letters,xs,y] of rows)for(const [i,k] of Array.from(letters).entries()){
+        const button=await key(k).boundingBox()
+        const cap=await key(k).locator('span').boundingBox()
+        for(const r of [cap,button]){
+          assert.ok(Math.abs(r.x+r.width/2-xs[i]/3)<.5,k+' x '+JSON.stringify(r))
+          assert.ok(Math.abs(height-r.y-r.height/2-(987-y)/3)<.5,k+' y '+JSON.stringify(r))
+        }
+        assert.equal(cap.height,43)
+      }
+      await page.screenshot({path:join(tmpdir(),'cj-reference-size.png')})
+    }
     assert.ok(Math.abs(z.y-a.y-a.height)<1)
     assert.ok(box.y+box.height<=height)
     if(width<height)assert.equal(a.height,height<=645?50:54)
@@ -38,7 +57,11 @@ try{
   await page.tap('#firstLesson')
   assert.deepEqual(await key('A').boundingBox(),a)
   await page.touchscreen.tap(a.x+1,a.y+1)
+  await page.waitForSelector('#space.target')
+  assert.equal(await page.innerText('.candidate'),'日')
+  await page.tap('#space')
   await key('B').tap()
+  await page.tap('#space')
   await page.locator('.tablet[aria-label=明]').waitFor()
   assert.deepEqual(await key('A').boundingBox(),a)
   const filled=()=>page.locator('.slot.filled').count()
@@ -81,11 +104,27 @@ try{
   await setSize(390,844)
   assert.equal(await filled(),1)
   await key('B').tap()
+  assert.equal(await page.innerText('.candidate'),'明')
+  assert.ok(!(await page.innerText('#notes')).includes('undefined'))
+  await page.tap('#space')
   await page.locator('.tablet[aria-label=木]').waitFor()
   await page.tap('#usePhone')
   await page.keyboard.type('d')
+  assert.equal(await page.innerText('.candidate'),'木')
+  await page.keyboard.press('Space')
   await page.locator('.tablet[aria-label=林]').waitFor()
   assert.equal(await filled(),0)
+  await page.locator('#phoneCode').evaluate(field=>{
+    field.dispatchEvent(new CompositionEvent('compositionstart'))
+    field.value='林'
+    field.dispatchEvent(new InputEvent('input',{isComposing:true,data:'林',inputType:'insertCompositionText'}))
+    field.dispatchEvent(new CompositionEvent('compositionend',{data:'林'}))
+  })
+  await page.waitForSelector('#phoneSpace.target')
+  assert.equal(await page.inputValue('#phoneCode'),'DD')
+  await page.tap('#phoneSpace')
+  await page.locator('.tablet[aria-label=昌]').waitFor()
+  assert.ok(await page.locator('#phoneCode').isVisible())
   await page.keyboard.press('Enter')
   assert.ok(await page.locator('#keyboard').isVisible())
   assert.deepEqual(errors,[])
