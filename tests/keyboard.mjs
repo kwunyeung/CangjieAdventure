@@ -138,6 +138,24 @@ try{
   assert.ok(await page.locator('#phoneCode').isVisible())
   await page.keyboard.press('Enter')
   assert.ok(await page.locator('#keyboard').isVisible())
+  // Changing the face in the notebook must preserve the draft. An explicit
+  // choice, including the old default, survives reopening the game.
+  await key('A').tap()
+  await page.tap('#notes')
+  const selected=()=>page.getAttribute('.typePicker [aria-pressed=true]','data-face')
+  assert.equal(await selected(),'sign')
+  for(const [width,height] of [[320,568],[390,844]]){
+    await setSize(width,height)
+    assert(await page.locator('.typePicker').evaluate(e=>e.scrollWidth<=e.clientWidth))
+  }
+  await page.tap('button[data-face=kai]')
+  await page.tap('button.close')
+  assert.equal(await filled(),1)
+  await page.reload()
+  await page.tap('#titleHelp')
+  assert.equal(await selected(),'kai')
+  await page.tap('button[data-face=sign]')
+  assert.equal(await selected(),'sign')
   assert.deepEqual(errors,[])
   console.log(browser.browserType().name(),'keyboard layout, touch targets, input switching and deletion OK')
 }finally{await browser.close()}

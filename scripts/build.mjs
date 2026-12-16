@@ -11,7 +11,7 @@ export async function bundle(roomEndpoint='/api/room') {
     asset('/'+scene+'.jpg','image/jpeg',readFileSync('public/'+scene+'.jpg'))
   for (const art of ['title-logo','title-characters'])
     asset('/'+art+'.webp','image/webp',readFileSync('public/'+art+'.webp'))
-  for (const font of ['kai','ming'])
+  for (const font of ['signboard','kai','ming'])
     asset('/'+font+'.woff2','font/woff2',readFileSync('public/'+font+'.woff2'))
   asset('/font-license.txt','text/plain; charset=utf-8',readFileSync('public/font-license.txt'))
   asset('/title.css','text/css; charset=utf-8',readFileSync('public/title.css'))

@@ -22,11 +22,12 @@ const storage={
 }
 let s={mode:'title'},art,frame,previous,hold=0,audio,muted=storage.get('sound')!=='yes'
 const ui=document.documentElement
-ui.dataset.face=storage.get('face')==='ming'?'ming':'kai'
+const faces=new Map([['sign','港式招牌'],['kai','楷書'],['ming','粗明體']])
+const savedFace=storage.get('face')
+ui.dataset.face=faces.has(savedFace)?savedFace:'sign'
 function typePicker(sample='明'){
-  const options=[['kai','楷書'],['ming','粗明體']]
-  return `<div class="typePicker" role="group" aria-label="字卡字體">字卡字體
-    ${options.map(([face,label])=>`<button data-face="${face}" aria-pressed="${face===ui.dataset.face}">
+  return `<div class="typePicker" role="group" aria-label="字卡字體"><span>字卡字體</span>
+    ${[...faces].map(([face,label])=>`<button data-face="${face}" aria-pressed="${face===ui.dataset.face}">
       <b aria-hidden="true">${sample}</b>${label}</button>`).join('')}</div>`
 }
 function chime(notes){

@@ -1,5 +1,7 @@
+@font-face{font-family:AdventureSign;src:url('./signboard.woff2') format('woff2');font-display:swap}
 @font-face{font-family:AdventureKai;src:url('./kai.woff2') format('woff2');font-display:swap}
 @font-face{font-family:AdventureMing;src:url('./ming.woff2') format('woff2');font-display:swap}
+[data-face="sign"]{--face-font:AdventureSign,AdventureKai,KaiTi,serif;--ink-weight:0}
 [data-face="kai"]{--face-font:AdventureKai,KaiTi,BiauKai,serif;--ink-weight:.017em}
 [data-face="ming"]{--face-font:AdventureMing,"Songti HK","Songti TC",serif;--ink-weight:0}
 :root{
@@ -82,6 +84,10 @@ nav button[aria-current]:after{content:"";position:absolute;bottom:0;left:6%;rig
 .lr.compact span+span b{transform:scaleX(.63)}
 .tb.compact span:first-child b{transform:scaleY(.78) translateY(.055em)}
 .tb.compact span+span b{transform:scaleY(.63)}
+[data-face=sign] .tablet .parts:not(.tri){font-size:.96em}
+[data-face=sign] .lr.compact span:first-child b{transform:scaleX(.67) translateX(.06em)}
+[data-face=sign] .lr.compact span+span b{transform:scaleX(.59)}
+[data-face=sign] .tb:not(.compact) span b{transform:scaleY(.47)}
 [data-face=ming] .tablet :is(strong,.parts b){translate:0 -.03em}
 [data-face=ming] .lr.compact span:first-child b{transform:scaleX(.61) translateX(.21em)}
 [data-face=ming] .tb.compact span:first-child b{transform:scaleY(.81) translateY(.25em)}
@@ -91,6 +97,9 @@ nav button[aria-current]:after{content:"";position:absolute;bottom:0;left:6%;rig
 .tri span:first-child{grid-column:1/3;justify-self:center;width:49%}
 .parts.inside span{position:absolute;width:100%}.parts.inside span+span{height:49%;width:49%;font-size:.5em;top:37%;background:#fff0c2}
 .parts.inside span.active+span{color:#966e3d}.parts.inside span+span.active{background:#ffcf67}
+/* Centre the inner shape in 囗, but leave both top panels of 門 visible. */
+[data-face=sign] .parts.inside span+span{top:25.5%}
+[data-face=sign] .parts.inside.doorFrame span+span{top:50%;height:42%;width:46%;font-size:.45em}
 .slots{display:flex;gap:7px;justify-content:center;margin:10px auto 0}
 #lesson .slots{position:absolute;top:104%;left:50%;transform:translateX(-50%);margin-top:clamp(10px,2.8cqh,16px)}
 .slot{display:flex;align-items:center;justify-content:center;gap:6px;color:white;font-weight:750;background:#10243aeb;border:1px solid #ffffff72;padding:3px 10px;min-width:42px;min-height:37px;border-radius:10px;box-shadow:0 3px 5px #12060640}
@@ -146,9 +155,11 @@ nav button[aria-current]:after{content:"";position:absolute;bottom:0;left:6%;rig
  border:1px solid #597186;min-height:50px}
 .typePicker b{font-size:31px;line-height:1}
 .typePicker button[aria-pressed=true]{background:#fff3ce;color:#12364a;border:2px solid var(--gold);box-shadow:0 3px #b5712a}
-@media(max-width:360px){
-  .typePicker,.typePicker button{font-size:14px;gap:4px}
-  .typePicker b{font-size:26px}
+@media(max-width:520px){
+  .typePicker{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+  .typePicker span{grid-column:1/-1}
+  .typePicker button{flex-direction:column;font-size:14px;gap:4px;min-height:68px}
+  .typePicker b{font-size:30px}
 }
 
 /* Activities */

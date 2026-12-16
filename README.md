@@ -8,7 +8,7 @@
 
 練功館會喺字卡旁邊逐碼提示。打「休」時，小晴會解釋點解企人邊「亻」用「人」。撳 O 之後，先輪到右邊嘅「木」D。熟手可以直接打，想重溫就撳小晴嘅對話框打開拆字筆記。
 
-喺「拆字筆記」或者「玩法說明」可以預覽同切換字卡字體。預設用楷書，亦可以揀粗明體。瀏覽器會記住你揀嘅字體。需要逐筆講解嘅字會保留分色筆畫圖。
+喺「拆字筆記」或者「玩法說明」可以預覽同切換字卡字體。預設用「港式招牌」，亦可以揀楷書或者粗明體。之前揀過字體嘅玩家會保留原本嘅選擇。需要逐筆講解嘅字會保留分色筆畫圖。
 
 ## 打字同出招
 
@@ -23,7 +23,11 @@
 
 ## 更新字卡字檔
 
-遊戲已經包含兩款字型嘅 WOFF2 子集。一般開發同部署唔使安裝字型工具。加新字之後，可以用裝咗 Brotli 嘅 FontTools，配合 [LXGW WenKai TC Medium](https://github.com/lxgw/LxgwWenkaiTC/releases/tag/v1.530) 同 [Noto Serif CJK HK Black](https://github.com/notofonts/noto-cjk/tree/main/Serif/OTF/TraditionalChineseHK) 原檔重新產生字檔。字型版本同授權見 [font-license.txt](public/font-license.txt)。
+遊戲已經包含三款 WOFF2 字檔，一般開發同部署唔使安裝字型工具。
+
+「港式招牌」係為練功館畫嘅 141 個字形，包括 17 課嘅練習字同拆字部件。缺字會優先用楷書補上。要補畫新字，可以改 [scripts/signboard.py](scripts/signboard.py)，裝好 FontTools 同 Brotli 之後執行 `python3 scripts/signboard.py`。
+
+要更新楷書同粗明體子集，可以用 FontTools 嘅 `pyftsubset` 配合 [LXGW WenKai TC Medium](https://github.com/lxgw/LxgwWenkaiTC/releases/tag/v1.530) 同 [Noto Serif CJK HK Black](https://github.com/notofonts/noto-cjk/tree/main/Serif/OTF/TraditionalChineseHK) 原檔重新產生字檔。字型版本同授權見 [font-license.txt](public/font-license.txt)。
 
 ```sh
 node scripts/subset-fonts.mjs LXGWWenKaiTC-Medium.ttf NotoSerifCJKhk-Black.otf

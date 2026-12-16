@@ -1,4 +1,4 @@
-// Optional asset refresh. The normal build uses the two checked-in WOFF2 files.
+// Optional refresh of the Kai and Ming subsets. See signboard.py for the original lettering.
 import {execFileSync} from 'node:child_process'
 import {codes} from '../public/codes.js'
 import {pieces,roots} from '../public/content.js'

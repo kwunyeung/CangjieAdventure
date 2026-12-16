@@ -1,7 +1,11 @@
 Cangjie Adventure — font credits
 
-The game distributes character subsets converted to WOFF2. Both fonts
-are licensed under the SIL Open Font License, Version 1.1.
+signboard.woff2
+Adventure Signboard is original lettering created for the game.
+Its source is in scripts/signboard.py.
+
+The two other fonts below are subsets converted to WOFF2.
+They are licensed under the SIL Open Font License, Version 1.1.
 
 kai.woff2
 LXGW WenKai TC Medium v1.530

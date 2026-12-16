@@ -30,7 +30,8 @@ function tablet(s){
     const cells=layout==='tri'?[a,...b]:[a,b]
     const active=layout==='tri'?s.prefix.length:Number(s.prefix.length>=split)
     const compact=(layout==='lr'&&'亻扌氵忄'.includes(a))||(layout==='tb'&&'宀艹'.includes(a))
-    body=`<div class="parts ${layout==='in'?'inside':layout}${compact?' compact':''}">${cells.map((v,i)=>
+    const arrangement=layout==='in'?(a==='門'?'inside doorFrame':'inside'):layout
+    body=`<div class="parts ${arrangement}${compact?' compact':''}">${cells.map((v,i)=>
       `<span class="${i===active?'active':i<active?'done':''}"><b style="font-size:${v.length===1?1:.5}em">${v}</b></span>`
     ).join('')}</div>`
   }

@@ -72,14 +72,16 @@ test('Sunny explains the current root and keeps independent practice unprompted'
   keyResult(s,'Backspace')
   assert.match(note(s).text,/企人邊/)
 })
-test('both card typefaces and their license ship with the browser build',async()=>{
+test('all three card typefaces and credits ship with the browser build',async()=>{
   const files=await bundle()
-  for(const font of ['kai','ming']){
+  for(const font of ['signboard','kai','ming']){
     const [type,data]=files['/'+font+'.woff2']
     assert.equal(type,'font/woff2')
     assert.equal(Buffer.from(data,'base64').toString('ascii',0,4),'wOF2')
   }
-  assert.match(Buffer.from(files['/font-license.txt'][1],'base64').toString(),/SIL OPEN FONT LICENSE/)
+  const credits=Buffer.from(files['/font-license.txt'][1],'base64').toString()
+  assert.match(credits,/Adventure Signboard/)
+  assert.match(credits,/SIL OPEN FONT LICENSE/)
 })
 test('the game ships sound effects without narration or speech controls',async()=>{
   const files=await bundle()

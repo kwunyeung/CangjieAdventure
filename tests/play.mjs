@@ -163,6 +163,10 @@ try{
   await p.keyboard.press('o')
   assert.match(await p.innerText('#noteLine'),/右邊.*木.*D/)
   await p.click('#notes')
+  assert.equal(await p.getAttribute('.typePicker [aria-pressed=true]','data-face'),'sign')
+  await p.evaluate(()=>document.fonts.ready)
+  assert(await p.evaluate(()=>document.fonts.check('48px AdventureSign','休亻木')&&
+    getComputedStyle(document.querySelector('.parts b')).fontFamily.includes('AdventureSign')))
   await p.click('button[data-face=ming]')
   await p.evaluate(()=>document.fonts.ready)
   assert(await p.evaluate(()=>document.fonts.check('48px AdventureMing','休')&&
