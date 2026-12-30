@@ -1,6 +1,6 @@
 # 倉頡大冒險｜香港篇
 
-[開遊戲](https://kwunyeung.github.io/CangjieAdventure/) · [睇部署進度](https://github.com/kwunyeung/CangjieAdventure/actions/workflows/pages.yml)
+[開遊戲](https://toog.it/) · [睇部署進度](https://github.com/kwunyeung/CangjieAdventure/actions/workflows/pages.yml)
 
 由「日」同「月」砌出「明」，再用倉頡打字闖過茶餐廳、叮叮車、天星小輪同維港。練功館有小晴嘅廣東話圖文教學、拆字筆記同詞彙表。仲可以隨時練詩文，或者開房同朋友玩「天下太平」。
 
@@ -55,6 +55,8 @@ npm run dev
 ## 自動部署
 
 每次推送到 `main`，[GitHub Actions](.github/workflows/pages.yml) 會安裝鎖定版本嘅套件、跑測試、檢查 Worker 同打包遊戲。全部成功先會將 `outputs/pages/` 發佈到 GitHub Pages。毋須提交打包檔。亦可以喺 Actions 揀 `main` 手動重跑。
+
+正式網址係 [toog.it](https://toog.it/)。自訂域名喺 GitHub Pages 設定，Cloudflare 根域名嘅 CNAME 指向 `kwunyeung.github.io`，使用 DNS only。舊網址會自動跳轉。瀏覽器會按網址分開儲存練習進度同偏好，舊網址嘅紀錄唔會自動帶過去。
 
 「天下太平」嘅房間 API 由原有伺服器提供。GitHub Pages 只會更新遊戲前端。改動 `worker/`、`drizzle/` 或者雙人對戰用嘅題庫同協議時，要另外同步更新伺服器。伺服器需要 D1 資料庫綁定 `DB`，用 `drizzle/` 嘅 SQL 初始化。部署用嘅私人設定唔會放入倉庫。
 
