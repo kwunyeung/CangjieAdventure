@@ -5,6 +5,9 @@
   "compatibility_date": "2026-12-01",
   "workers_dev": true,
   "preview_urls": false,
+  "routes": [
+    { "pattern": "toog.it", "custom_domain": true, "zone_name": "toog.it" }
+  ],
   "assets": {
     "directory": "./dist/client",
     "run_worker_first": ["/api/*"]
@@ -12,6 +15,7 @@
   "d1_databases": [{
     "binding": "DB",
     "database_name": "cangjie-adventure",
+    "database_id": "03bf42f0-4eef-43a7-82d0-143b79a17b6c",
     "migrations_dir": "./drizzle"
   }]
 }
