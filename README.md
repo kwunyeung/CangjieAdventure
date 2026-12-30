@@ -59,11 +59,18 @@ npm run dev
 
 遊戲同對戰 API 共用 [toog.it](https://toog.it/)。Cloudflare Workers Static Assets 直接提供遊戲檔案，[Worker](worker/index.js) 處理同一網址嘅 `POST /api/room`。[Wrangler 設定](wrangler.jsonc) 用 `DB` 連接 D1。房間等候 20 分鐘，開局後一個鐘到期，開新房時會清理過期房間。練習進度同偏好仍然儲喺玩家嘅瀏覽器。
 
-Cloudflare Workers Builds 連接 GitHub 嘅 `main`，專案目錄用倉庫根目錄，Node.js 用 24。只部署正式分支。
+Cloudflare Workers Builds 連接 GitHub 嘅 `main`，專案目錄用倉庫根目錄，Node.js 用 24。只部署正式分支，其他分支唔會觸發預覽建置。
 
 1. 首次部署或者有新嘅 [SQL 更新](drizzle/) 時，喺已登入正確帳戶嘅本機執行 `npm run migrate`。新嘅資料表改動要兼容上一版伺服器，先更新正式 D1 再推送依賴新欄位嘅程式。
 2. 每次推送先執行 `npm run check`。檢查通過後執行 `npm run deploy`，一併發佈遊戲同 Worker。
 3. 喺 Cloudflare 嘅 Builds 睇部署結果。另有 [GitHub Actions](.github/workflows/check.yml) 喺推送同 pull request 時獨立檢查程式同本機 D1，毋須喺 GitHub 儲存 Cloudflare 密鑰。
+
+打開 [線上版本](https://toog.it/version.json) 可以睇到 Cloudflare 今次部署用嘅 Git 提交編號。要核對本機版本、線上遊戲檔案同 D1 連線，喺已發佈嘅提交執行以下指令。
+
+```sh
+npm run build
+npm run check:live -- https://toog.it/ "$(git rev-parse HEAD)"
+```
 
 如果喺另一個帳戶部署，先建立自己嘅 D1，同步修改 Wrangler 嘅 Worker 名、資料庫設定同網域，再設定 Builds。唔好將登入資料、憑證或私人設定提交到倉庫。
 

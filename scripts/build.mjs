@@ -2,11 +2,14 @@ import { build } from 'esbuild'
 import { readFileSync, mkdirSync, writeFileSync, rmSync } from 'node:fs'
 
 // Only the explicitly listed browser assets go into the public directory.
-export async function bundle() {
+export async function bundle(commit = process.env.WORKERS_CI_COMMIT_SHA) {
   const files = {}
   const asset = (url, type, bytes) => {
     files[url] = [type, Buffer.from(bytes).toString('base64')]
   }
+  // Only label a build when Cloudflare supplies a full Git commit ID.
+  if (/^[a-f0-9]{40}$/.test(commit ?? ''))
+    asset('/version.json','application/json',JSON.stringify({commit})+'\n')
   for (const scene of ['cafe','tram','ferry','night','hall'])
     asset('/'+scene+'.jpg','image/jpeg',readFileSync('public/'+scene+'.jpg'))
   for (const art of ['title-logo','title-characters'])

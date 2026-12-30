@@ -7,6 +7,15 @@ const request = (path, options) => fetch(new URL(path,target), {
   signal: AbortSignal.timeout(15000), redirect: 'error', ...options
 })
 
+const expected = process.argv[3]
+if (expected) {
+  assert.match(expected,/^[a-f0-9]{40}$/,'Expected a full Git commit ID')
+  const version = await request('/version.json',{cache:'no-store'})
+  assert.equal(version.status,200,'Deployment version is unavailable')
+  assert.equal((await version.json()).commit,expected,'Unexpected deployed commit')
+  console.log('Verified deployed commit',expected)
+}
+
 for (const name of ['index.html','game.js','style.css','codes.js','lighting.js']) {
   const file = await request(name === 'index.html' ? '/' : '/'+name)
   assert.equal(file.status,200,name+' is unavailable')

@@ -4,6 +4,15 @@ import {bundle} from '../scripts/build.mjs'
 import {localDB} from '../scripts/local-db.mjs'
 import worker from '../worker/index.js'
 
+test('Workers Builds publishes only the full commit ID in version.json',async()=>{
+  const commit='1234567890abcdef'.repeat(2)+'12345678'
+  const files=await bundle(commit)
+  const [type,data]=files['/version.json']
+  assert.equal(type,'application/json')
+  assert.deepEqual(JSON.parse(Buffer.from(data,'base64').toString()),{commit})
+  assert.equal((await bundle('unknown'))['/version.json'],undefined)
+})
+
 test('Static assets include the game with a same-origin room API',async()=>{
   const files=await bundle()
   const client=Buffer.from(files['/game.js'][1],'base64').toString()
