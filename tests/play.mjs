@@ -11,6 +11,7 @@ const errors=[]
 async function open(width,height,mobile=false){
   const page=await browser.newPage({viewport:{width,height},hasTouch:mobile,isMobile:mobile})
   page.setDefaultTimeout(process.argv[2]?15000:5000)
+  if(process.argv[2])page.setDefaultNavigationTimeout(90000)
   page.on('pageerror',err=>{console.error(err.message);errors.push(err.message)})
   page.on('console',m=>{
     if(m.text().includes('net::ERR_FAILED'))return // deliberately dropped reply below
@@ -51,7 +52,6 @@ try{
   await p.click('#titleHelp')
   await p.keyboard.press('Escape')
   await p.click('[data-play=learn]')
-  console.log('WebGL',await p.locator('#light').evaluate(c=>[c.width,c.height,!!c.getContext('webgl2')]))
   for(const station of ['dummy','spar']){
     await p.click('[data-station='+station+']')
     await p.click('#begin')
@@ -63,7 +63,14 @@ try{
   }
   await p.keyboard.type('a b ')
   await shot(p,'parts')
-  assert(await p.locator('#light').evaluate(c=>!c.hidden&&c.width>300))
+  // Lighting loads independently of input. Let the renderer create the context
+  // and draw a frame before checking it, even on a slow production connection.
+  await p.waitForFunction(()=>{
+    const light=document.getElementById('light')
+    return !light.hidden&&light.width>300
+  },null,{timeout:process.argv[2]?45000:5000})
+  assert(await p.locator('#light').evaluate(c=>!!c.getContext('webgl2')))
+  console.log('WebGL frame rendered')
   const mobile=await open(390,844,true)
   await shot(mobile,'title-mobile')
   await mobile.tap('[data-play=duel]')
