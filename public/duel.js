@@ -23,13 +23,13 @@ async function send(payload){
   const timer=new AbortController()
   const id=setTimeout(()=>timer.abort(),6000)
   try{
-    const r=await fetch('/api/room',{method:'POST',credentials:'omit',referrerPolicy:'no-referrer',signal:timer.signal,headers:{'Content-Type':'application/json'},body:JSON.stringify(payload)})
+    const r=await fetch('/api/room',{method:'POST',credentials:payload.player?'same-origin':'omit',referrerPolicy:'no-referrer',signal:timer.signal,headers:{'Content-Type':'application/json'},body:JSON.stringify(payload)})
     const body=await r.json()
     if(!r.ok)throw Object.assign(new Error(body.error),{status:r.status})
     return body
   }finally{clearTimeout(id)}
 }
-export function duel({popup,button,hide,startGame,home,chime}){
+export function duel({popup,button,hide,startGame,home,chime,store}){
   let game,auth,view,queue=[],wake,clock,begin,leaving,loading=false,posting=false
   let generation=0
   function menu(){
@@ -53,6 +53,7 @@ export function duel({popup,button,hide,startGame,home,chime}){
     session.save(null)
   }
   function end(won,forfeit){
+    store.record(view.receipt)
     stop()
     game.over=true
     chime(won?[523,659,784,1046]:[440,330,220])
@@ -131,7 +132,7 @@ export function duel({popup,button,hide,startGame,home,chime}){
     if(id==='leave'){
       const info=auth
       stop()
-      send({...info,action:'leave'}).catch(()=>{})
+      send({...info,action:'leave'}).then(r=>store.record(r.receipt)).catch(()=>{})
       home()
       return leaving()
     }
@@ -146,7 +147,8 @@ export function duel({popup,button,hide,startGame,home,chime}){
     loading=true
     const before=performance.now()
     try{
-      const initial=await send({...info,action:id==='resume'?'poll':id})
+      const player=id!=='resume'&&store.state!=='expired'&&store.id||undefined
+      const initial=await send({...info,player,action:id==='resume'?'poll':id})
       if(!error.isConnected||!$('#modal').open){
         send({room:initial.room,token:info.token,action:'leave'}).catch(()=>{})
         return
@@ -159,11 +161,13 @@ export function duel({popup,button,hide,startGame,home,chime}){
       apply(initial,performance.now()-before)
       if(!game.over)wake=setTimeout(sync,500)
     }catch(err){
-      error.textContent=err.status===404?'搵唔到房，或者房間已滿。':'連唔到伺服器，請再試。'
+      if(err.status===401)store.retry()
+      error.textContent=err.status===401?'登入已過期，再試可以訪客身份玩。':err.status===404?'搵唔到房，或者房間已滿。':'連唔到伺服器，請再試。'
       if(id==='resume'&&err.status===404)session.save(null)
     }finally{loading=false}
   }
   return {menu,action,confirmLeave,
+    transfer(room){menu();$('#room').value=room;return action('transfer')},
     ready(){return view?.start&&performance.now()>=begin&&!game.merged&&!game.over},
     submit(code){
       queue.push({index:game.index,code,action:'submit'})

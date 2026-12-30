@@ -12,12 +12,14 @@ import {stage} from './art.js'
 import {render,$} from './view.js'
 import {initKeyboard,keys} from './keyboard.js'
 import {duel} from './duel.js'
+import {cloudSave} from './cloud.js'
 
 const modal=$('#modal'),page=$('#page')
 const dictionary=bindGlossary(page,modal)
 const menus={learn:'練功館',story:'香港闖關',read:'詩文練習',duel:'天下太平'}
 const storage={
   get(k){try{return localStorage.getItem('cj.'+k)}catch{return null}},
+  remove(k){try{localStorage.removeItem('cj.'+k)}catch{}},
   set(k,v){try{localStorage.setItem('cj.'+k,v)}catch{}}
 }
 let s={mode:'title'},art,frame,previous,hold=0,audio,muted=storage.get('sound')!=='yes'
@@ -54,7 +56,8 @@ function sound(){
 function popup(title,html,locked=false){
   dictionary.reset()
   page.innerHTML=`<div class="heading"><h2 id="heading">${title}</h2>${locked?'':`<button class="close" data-action="close" aria-label="關閉">${icon('close')}</button>`}</div>${html}`
-  if(locked&&s.over)page.insertAdjacentHTML('beforeend',button('title','返主選單'))
+  if(locked&&s.over)page.insertAdjacentHTML('beforeend',button('title','返主選單')+
+    (s.mode==='duel'||s.won?button('cloud',icon('cloud')+(store.id?'我的存檔':'儲存進度')):''))
   modal.dataset.lock=String(locked)
   if(!modal.open)modal.showModal()
   modal.scrollTop=0
@@ -69,7 +72,7 @@ function choose(mode){
   if(mode==='duel')return online.menu()
   let items=''
   if(mode==='story'){
-    const rewards=chapters.map((c,i)=>`<b class="${storage.get('seal'+i)?'earned':''}">${c.seal}</b>`).join('')
+    const rewards=chapters.map((c,i)=>`<b class="${store.data.seals[i]?'earned':''}">${c.seal}</b>`).join('')
     items=`<div class="seals">${rewards}</div>
     <p>墨獅王偷走咗「香港之光」四個字，成個維港熄晒燈。跟阿朗同茶記貓花卷，沿路搶返四個字！</p>
     <div class="destinations">${chapters.map((c,i)=>`<button class="destination" data-action="story-${i}" style="background-image:linear-gradient(transparent 0%,#081425fa),url(./${c.scene}.jpg)">
@@ -78,7 +81,7 @@ function choose(mode){
   }else if(mode==='read'){
     items=`<div class="list">${books.map((book,i)=>`<div class="book panelrow"><span>${book.title}<small>${book.author} · ${book.plain.length} 字</small></span>${button('read-'+i,'照打',true)}${button('recall-'+i,'背誦')}</div>`).join('')}</div><p>照打會顯示全文。背誦會遮起部分字，唔記得就撳提示。</p>`
   }else{
-    items=`<div class="actions lessonMenu">${button('home','行入練功館',true)}${button('mistakes','重練錯字')}</div><div class="list">${lessons.map(({title,desc},i)=>`<button class="panelrow" data-action="learn-${i}"><strong>${i+1}</strong><span>${title}<small>${desc}</small></span>${storage.get('course.'+i)?icon('check'):''}</button>`).join('')}</div>`
+    items=`<div class="actions lessonMenu">${button('home','行入練功館',true)}${button('mistakes','重練錯字')}</div><div class="list">${lessons.map(({title,desc},i)=>`<button class="panelrow" data-action="learn-${i}"><strong>${i+1}</strong><span>${title}<small>${desc}</small></span>${store.data.learn[i]===lessons[i].items.length?icon('check'):''}</button>`).join('')}</div>`
   }
   popup(icon(mode)+menus[mode],items,s.over)
   if(s.over&&mode!=='learn')page.insertAdjacentHTML('beforeend',button('home','返練功館'))
@@ -100,6 +103,7 @@ function startGame(mode,id=0,recall=false,options={}){
   }
   if(document.activeElement?.matches('button'))document.activeElement.blur()
   s=start(mode,id,recall)
+  if(options.resume>0&&options.resume<s.text?.length)s.index=s.total=options.resume
   s.forward=!!options.forward
   $('#lesson').hidden=false
   $('#world').onclick=null
@@ -107,7 +111,7 @@ function startGame(mode,id=0,recall=false,options={}){
   $('#stations').replaceChildren()
   if(options.hall){
     s.hall=hallState()
-    s.completed=lessons.filter((_,i)=>storage.get('course.'+i)).length
+    s.completed=lessons.filter((_,i)=>store.data.learn[i]===lessons[i].items.length).length
     hallControls(s.hall,$('#world'),activate)
   }else if(mode==='learn'){
     $('#stations').innerHTML=`<button id="returnHall">${icon('learn')} 返練功館</button>`
@@ -150,6 +154,7 @@ function returnToTitle(){
   cancelAnimationFrame(frame)
   $('#app').hidden=true
   $('#titleScreen').hidden=false
+  store.retry()
   mainMenu.select(s.mode)
   s={mode:'title'}
 }
@@ -158,9 +163,9 @@ function activate(action){
   if(action==='roots')return reference()
   if(action==='lessons')return choose('learn')
   if(action==='mistakes'){
-    const words=storage.get('missed')
+    const words=store.data.missed
     if(words)return startGame('learn',lessons.length-1,false,{practice:words})
-    return popup('重練錯字','<p>暫時冇錯字。喺練功館練習時，撳錯過嘅字會記低喺呢部機。</p>'+button(s.over?'home':'close','知道喇',true),s.over)
+    return popup('重練錯字','<p>暫時冇錯字。喺練功館練習時，撳錯過嘅字會喺呢度重練。</p>'+button(s.over?'home':'close','知道喇',true),s.over)
   }
   if(action==='dummy'||action==='spar'){
     return startGame('learn',lessons.length-1,false,{drill:action,practice:drillWords(action)})
@@ -177,6 +182,8 @@ function help(){
     <h3>點樣過關？</h3>
     <p>練功館冇限時。小晴會先示範一次。撳「開始練習」、Enter 或者直接打第一個碼就可以試。撳右上角「小晴」可以再睇一次。撳方向鍵行近書架、卷軸、木人樁或者獅頭，再撳 Enter。用手機直接點選練習位置。先睇字卡旁邊小晴嘅提示，跟住金色字形逐碼打。撳對話框可以睇「拆字筆記」同換字體。有底線嘅詞語可以撳入去睇解釋。喺筆記同字根表都可以打開「詞彙表」查字。每課後段會收起提示。</p><p>闖關打啱一個字就出招，打完詞句就擊退小怪。阿朗會自動跑同轉線。綠條用完會扣一顆心，打啱字可以拖慢敵人進攻。紅條係首領體力。閘門落鎖後，打完三輪，三盞燈轉綠就會開閘。無盡模式嘅綠條限時固定。</p>
     <p>詩文會自動跳過標點。天下太平用房號同朋友一齊打同一篇，先完成嘅人就贏。連線期間唔會暫停。</p>
+    <h3>換咗部機點繼續？</h3>
+    <p>訪客可以玩晒全部模式。想換機繼續，先喺主選單左上角撳「雲端存檔」，建立 Passkey，揀埋帶走訪客進度同戰績。等到「已同步」先轉機。喺新機用同一條 Passkey 登入，撳「接住練」下面嘅課文，或者入「對戰紀錄」接手未完嘅對戰。記得保留 Passkey，喺共用裝置玩完要登出。</p>
     <p><a href="./credits.txt" target="_blank" rel="noopener">教材及授權</a>　<a href="./font-license.txt" target="_blank" rel="noopener">字體授權</a>　<a href="./three-license.txt" target="_blank" rel="noopener">Three.js</a></p>${button('close','明白喇',true)}`)
 }
 function reference(key='H'){
@@ -191,15 +198,14 @@ function pause(){
 }
 function finish(){
   const {mode,id}=s
-  if(s.won&&mode==='learn'&&!s.review)storage.set('course.'+id,'1')
-  if(s.night)storage.set('best',Math.max(s.total,Number(storage.get('best'))||0))
+  if(s.night)store.update('best',null,s.total)
   if(s.drill){
     return popup('練功完成！',`<p>打啱 ${s.total} 個字，最高 ${s.bestCombo} 連擊。</p><div class="actions">${button('practice','再抽一組',true)}${button('home','返練功館')}</div>`,true)
   }
   const next=mode==='learn'&&id+1<lessons.length
   if(mode==='story'&&!s.night){
     const c=chapter(s)
-    if(s.won)storage.set('seal'+id,'1')
+    if(s.won)store.update('seals',id,1)
     const last=id===chapters.length-1
     const title=s.won?(last?'香港之光 · 完成故事！':'完成第 '+(id+1)+' 關！'):'休息一陣再嚟！'
     const message=s.won?c.outro:boss(s)?'差少少就打贏'+c.boss+'！可以由首領戰再試。':'啲墨仔追到喇。再試嗰陣，隨時撳字根提示。'
@@ -215,10 +221,12 @@ function finish(){
     mode==='read'?button('recall-'+id,'遮字背誦',true):mode==='learn'?button('story-0','去香港闖關',true):''
   chime(s.won?[523,659,784,1046]:[440,330,220])
   popup(icon('star')+(s.won?'完成喇！':'維港夜戰結束'),
-    `<p>打啱咗 ${s.total} 個字${s.night?'，守住 '+s.task+' 波，最高紀錄 '+storage.get('best')+' 字':'，撳錯咗 '+s.errors+' 次'}。</p>${mode==='read'?`<p class="completeText">${books[id].text}</p>`:''}
+    `<p>打啱咗 ${s.total} 個字${s.night?'，守住 '+s.task+' 波，最高紀錄 '+store.data.best+' 字':'，撳錯咗 '+s.errors+' 次'}。</p>${mode==='read'?`<p class="completeText">${books[id].text}</p>`:''}
      <div class="actions">${extra}${review}${button('retry','再玩一次',!extra)}${button('choose','揀其他')}${button('home','返練功館')}</div>`,true)
 }
-const online=duel({popup,button,hide,startGame,home,chime})
+const cloud=cloudSave({storage,popup,startGame,transfer:room=>online.transfer(room)})
+const store=cloud.store
+const online=duel({popup,button,hide,startGame,home,chime,store})
 page.onclick=e=>{
   const face=e.target.closest('.typePicker button')?.dataset.face
   if(face){
@@ -232,6 +240,7 @@ page.onclick=e=>{
   const [mode,id]=action.split('-')
   if(mode==='room')return online.action(id)
   if(action==='title')return returnToTitle()
+  if(action==='cloud'){returnToTitle();return cloud.open()}
   if(action==='practice')return activate(s.drill)
   if(action==='mistakes')return activate('mistakes')
   if(mode==='root')return reference(id)
@@ -240,7 +249,7 @@ page.onclick=e=>{
   if(mode==='go'||mode==='run')return startGame('story',+id,false,{forward:mode==='run'})
   if(action==='checkpoint')return startGame('story',s.id,false,{checkpoint:true,forward:s.forward})
   if(action==='review')return startGame('learn',s.id,false,{practice:s.missed.join('')})
-  if(id!=null)return startGame(mode==='recall'?'read':mode,+id,mode==='recall')
+  if(id!=null)return startGame(mode==='recall'?'read':mode,+id,mode==='recall',{resume:store.data[mode]?.[+id]})
   if(action==='close')hide()
   if(action==='retry')s.hall?home():startGame(s.mode,s.id,s.recall,{forward:s.forward,practice:s.review?s.text:null,drill:s.drill})
   if(action==='choose')choose(s.mode)
@@ -316,7 +325,7 @@ function input(key){
   if(outcome==='incomplete')s.wrongKey=' '
   if(outcome==='wrong'){
     s.wrongKey=key
-    if(s.mode==='learn')storage.set('missed',[...new Set((storage.get('missed')||'')+char(s))].join(''))
+    if(s.mode==='learn')store.update('missed',[...new Set((store.data.missed||'')+char(s))].join(''))
     chime([235,180])
     const el=s.mode==='learn'?$('#lesson'):$('#challenge')
     el.classList.add('shake');setTimeout(()=>el.classList.remove('shake'),220)
@@ -324,7 +333,9 @@ function input(key){
   if(outcome==='ready')chime([587])
   if(outcome==='charge')chime([392+s.prefix.length*65])
   if(outcome==='hit'){
-    if(s.mode==='learn'&&s.review&&!s.missed.includes(char(s)))storage.set('missed',(storage.get('missed')||'').replace(char(s),''))
+    if(s.mode==='learn'&&!s.review)store.update('learn',s.id,s.index+1)
+    if(s.mode==='read')store.update(s.recall?'recall':'read',s.id,s.index+1)
+    if(s.mode==='learn'&&s.review&&!s.missed.includes(char(s)))store.update('missed',(store.data.missed||'').replace(char(s),''))
     chime([523,784])
     art.hit(s.index===word(s).length-1&&(!boss(s)||s.night||phase(s)===chapter(s).phases.length-1),s.move)
     if(s.mode==='story'||s.mode==='duel'||s.drill)announce(s.move)

@@ -16,7 +16,7 @@ if (expected) {
   console.log('Verified deployed commit',expected)
 }
 
-for (const name of ['index.html','game.js','style.css','codes.js','lighting.js']) {
+for (const name of ['index.html','game.js','style.css','title.css','codes.js','lighting.js']) {
   const file = await request(name === 'index.html' ? '/' : '/'+name)
   assert.equal(file.status,200,name+' is unavailable')
   assert.ok((await readFile('dist/client/'+name)).equals(Buffer.from(await file.arrayBuffer())),
@@ -33,3 +33,15 @@ assert.equal(result.status,404,'Expected the room API to reject an unknown playe
 assert.equal(result.headers.get('Cache-Control'),'no-store')
 assert.match((await result.json()).error,/入唔到房/)
 console.log('Verified game assets and D1 room lookup at',target.origin)
+
+const profile=await request('/api/player',{
+  method:'POST',headers:{Origin:target.origin,'Content-Type':'application/json'},
+  body:JSON.stringify({action:'open'})
+})
+assert.equal(profile.status,200)
+assert.equal(profile.headers.get('Cache-Control'),'no-store')
+const guest=await profile.json()
+assert.equal(guest.id,null)
+if(target.hostname==='toog.it')assert.equal(guest.canonical,true)
+assert.ok(Array.isArray(guest.providers))
+console.log('Verified guest access. Email enabled:',guest.email,'Social providers:',guest.providers)

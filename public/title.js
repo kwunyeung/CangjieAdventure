@@ -65,7 +65,7 @@ export function titleMenu(menus,chime,play){
       if(step){
         e.preventDefault()
         pick((current+step+choices.length)%choices.length,true)
-      }else if((e.key==='Enter'||e.key===' ')&&!e.target.closest('.tools')){
+      }else if((e.key==='Enter'||e.key===' ')&&!e.target.closest('.tools,#cloud')){
         e.preventDefault()
         choices[current].click()
       }
