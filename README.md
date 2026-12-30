@@ -1,6 +1,6 @@
 # 倉頡大冒險｜香港篇
 
-[開遊戲](https://toog.it/) · [睇部署進度](https://github.com/kwunyeung/CangjieAdventure/actions/workflows/pages.yml)
+[開遊戲](https://toog.it/) · [睇測試結果](https://github.com/kwunyeung/CangjieAdventure/actions/workflows/check.yml)
 
 由「日」同「月」砌出「明」，再用倉頡打字闖過茶餐廳、叮叮車、天星小輪同維港。練功館有小晴嘅廣東話圖文教學、拆字筆記同詞彙表。仲可以隨時練詩文，或者開房同朋友玩「天下太平」。
 
@@ -49,18 +49,23 @@ npm run dev
 | `npm test` | 測試教材、遊戲規則、雙人裁決同跨站連線 |
 | `node tests/keyboard.mjs` | 開咗本機伺服器之後，用 Chrome 測試手機鍵位、觸控同切換鍵盤。已安裝 Playwright WebKit 嘅話，可加 `BROWSER=webkit` 測試 |
 | `npm run playtest` | 用 Chrome 試玩四個模式，先啟動本機伺服器 |
-| `npm run build:pages` | 將網頁、圖片、字碼表同授權檔打包到 `outputs/pages/` |
-| `npm run build` | 打包有房間 API 嘅 Worker 到 `dist/server/index.js`，同時複製資料庫遷移檔 |
+| `npm run build` | 將遊戲、圖片、字型、字碼表同授權檔打包到 `dist/client/` |
+| `npm run check` | 跑測試、打包遊戲、檢查 Worker 同喺本機 D1 試行 SQL 更新，唔會上載 |
+| `npm run check:live` | 比對線上版本同本機打包檔，確認房間 API 可以讀取 D1，唔會開房 |
+| `npx wrangler d1 migrations apply DB --local` | 喺本機 D1 套用資料表更新 |
+| `npx wrangler dev --local` | 打包同更新本機 D1 後，預覽完整 Workers 環境 |
 
-## 自動部署
+## 部署到 Cloudflare
 
-每次推送到 `main`，[GitHub Actions](.github/workflows/pages.yml) 會安裝鎖定版本嘅套件、跑測試、檢查 Worker 同打包遊戲。全部成功先會將 `outputs/pages/` 發佈到 GitHub Pages。毋須提交打包檔。亦可以喺 Actions 揀 `main` 手動重跑。
+遊戲同對戰 API 共用 [toog.it](https://toog.it/)。Cloudflare Workers Static Assets 直接提供遊戲檔案，[Worker](worker/index.js) 處理同一網址嘅 `POST /api/room`。[Wrangler 設定](wrangler.jsonc) 用 `DB` 連接 D1。房間等候 20 分鐘，開局後一個鐘到期，開新房時會清理過期房間。練習進度同偏好仍然儲喺玩家嘅瀏覽器。
 
-正式網址係 [toog.it](https://toog.it/)。自訂域名喺 GitHub Pages 設定，Cloudflare 根域名嘅 CNAME 指向 `kwunyeung.github.io`，使用 DNS only。舊網址會自動跳轉。瀏覽器會按網址分開儲存練習進度同偏好，舊網址嘅紀錄唔會自動帶過去。
+Cloudflare Workers Builds 連接 GitHub 嘅 `main`，專案目錄用倉庫根目錄，Node.js 用 24。只部署正式分支。
 
-「天下太平」嘅房間 API 由原有伺服器提供。GitHub Pages 只會更新遊戲前端。改動 `worker/`、`drizzle/` 或者雙人對戰用嘅題庫同協議時，要另外同步更新伺服器。伺服器需要 D1 資料庫綁定 `DB`，用 `drizzle/` 嘅 SQL 初始化。部署用嘅私人設定唔會放入倉庫。
+1. 首次部署或者有新嘅 [SQL 更新](drizzle/) 時，喺已登入正確帳戶嘅本機執行 `npm run migrate`。新嘅資料表改動要兼容上一版伺服器，先更新正式 D1 再推送依賴新欄位嘅程式。
+2. 每次推送先執行 `npm run check`。檢查通過後執行 `npm run deploy`，一併發佈遊戲同 Worker。
+3. 喺 Cloudflare 嘅 Builds 睇部署結果。另有 [GitHub Actions](.github/workflows/check.yml) 喺推送同 pull request 時獨立檢查程式同本機 D1，毋須喺 GitHub 儲存 Cloudflare 密鑰。
 
-如果要用自己嘅伺服器，喺 [Pages 打包程式](scripts/build-pages.mjs) 改房間 API 網址，並喺 [Worker](worker/index.js) 設定對應嘅 Pages 來源網域。
+如果喺另一個帳戶部署，先建立自己嘅 D1，同步修改 Wrangler 嘅 Worker 名、資料庫設定同網域，再設定 Builds。唔好將登入資料、憑證或私人設定提交到倉庫。
 
 ## 專案目錄
 

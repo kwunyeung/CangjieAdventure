@@ -23,7 +23,7 @@ async function send(payload){
   const timer=new AbortController()
   const id=setTimeout(()=>timer.abort(),6000)
   try{
-    const r=await fetch(ROOM_ENDPOINT,{method:'POST',credentials:'omit',referrerPolicy:'no-referrer',signal:timer.signal,headers:{'Content-Type':'application/json'},body:JSON.stringify(payload)})
+    const r=await fetch('/api/room',{method:'POST',credentials:'omit',referrerPolicy:'no-referrer',signal:timer.signal,headers:{'Content-Type':'application/json'},body:JSON.stringify(payload)})
     const body=await r.json()
     if(!r.ok)throw Object.assign(new Error(body.error),{status:r.status})
     return body

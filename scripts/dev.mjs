@@ -13,7 +13,13 @@ createServer(async(req,res)=>{
       method:req.method,headers:req.headers,
       ...(req.method==='POST'?{body:req,duplex:'half'}:{})
     })
-    const response=await worker.fetch(request,{...env,assets})
+    const path=new URL(request.url).pathname
+    if(Object.hasOwn(assets,path)&&['GET','HEAD'].includes(req.method)){
+      const [type,data]=assets[path]
+      res.writeHead(200,{'Content-Type':type,'Cache-Control':'no-cache'})
+      return res.end(req.method==='HEAD'?null:Buffer.from(data,'base64'))
+    }
+    const response=await worker.fetch(request,env)
     res.writeHead(response.status,Object.fromEntries(response.headers))
     res.end(Buffer.from(await response.arrayBuffer()))
   } catch(e) {

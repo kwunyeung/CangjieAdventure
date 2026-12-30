@@ -1,8 +1,8 @@
 import { build } from 'esbuild'
-import { existsSync, readFileSync, mkdirSync, cpSync, writeFileSync } from 'node:fs'
+import { readFileSync, mkdirSync, writeFileSync, rmSync } from 'node:fs'
 
-// Both hosts serve the same self-contained client. Only the room API varies.
-export async function bundle(roomEndpoint='/api/room') {
+// Only the explicitly listed browser assets go into the public directory.
+export async function bundle() {
   const files = {}
   const asset = (url, type, bytes) => {
     files[url] = [type, Buffer.from(bytes).toString('base64')]
@@ -22,7 +22,6 @@ export async function bundle(roomEndpoint='/api/room') {
   asset('/credits.txt','text/plain; charset=utf-8',readFileSync('public/credits.txt'))
   asset('/codes.js','text/javascript; charset=utf-8',readFileSync('public/codes.js'))
   const result = await build({entryPoints:['public/game.js','public/lighting.js'], bundle:true, write:false,
-    define:{ROOM_ENDPOINT:JSON.stringify(roomEndpoint)},
     minify:true,format:'esm',external:['./lighting.js','./codes.js'],outdir:'client', target:'es2021'})
   for (const file of result.outputFiles)
     asset('/'+file.path.split('/').pop(),'text/javascript; charset=utf-8',file.contents)
@@ -30,10 +29,12 @@ export async function bundle(roomEndpoint='/api/room') {
 }
 
 if (process.argv[1]?.endsWith('/build.mjs')) {
-  mkdirSync('dist/server',{recursive:true})
-  // The hosting manifest belongs to the private deployment, not the public source.
-  if (existsSync('.openai/hosting.json')) cpSync('.openai/hosting.json','dist/.openai/hosting.json')
-  cpSync('drizzle','dist/.openai/drizzle',{recursive:true})
-  const worker = await build({entryPoints:['worker/index.js'], bundle:true, write:false, format:'esm',target:'es2022'})
-  writeFileSync('dist/server/index.js','const ASSET_DATA = '+JSON.stringify(await bundle())+';\n'+worker.outputFiles[0].text)
+  const files=await bundle()
+  // Never publish stale files left by a previous build.
+  rmSync('dist/client',{recursive:true,force:true})
+  mkdirSync('dist/client',{recursive:true})
+  for(const [route,[,data]] of Object.entries(files)){
+    const name=route==='/'?'index.html':route.slice(1)
+    writeFileSync('dist/client/'+name,Buffer.from(data,'base64'))
+  }
 }
